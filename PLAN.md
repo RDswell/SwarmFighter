@@ -47,17 +47,16 @@ games. Still to check with real people on a real iPhone; notes from play are wel
 - [x] A second finger, or the lamp button, sets off a Flare that clears shots and stuns attackers
 - [x] A full lamp pays 1.5 times the points, and is lost with your ship, so using it is a real choice
 
-**Goal:** judgement beats habit. Over 80 test games the same player scored about 155,000 flaring only when cornered,
-141,000 flaring at once and 140,000 never flaring.
+**Goal:** judgement beats habit. Over 80 test games the same player scored about 126,000 flaring only when cornered,
+116,000 flaring at once and 96,000 never flaring.
 
-### Step 5: more swarm (0.5)
+### Step 5: more swarm (done, version 0.5)
 
-- [ ] Beetles with a shield you must hit from the side
-- [ ] Mites that split, and moths that swap places
-- [ ] A giant every eighth stage: Mother Moth, the Long Worm, the Lantern
-- [ ] A new creature or trick for each sky
-
-**Done when:** stages 1 to 16 each have something new.
+- [x] Beetles with a shield you must hit from the side
+- [x] Mites that split, moths that swap places, mites that dive in a stream
+- [x] Wisps that fade from sight, and embers that burst into sparks
+- [x] A giant every eighth stage: Mother Moth, the Long Worm, the Lantern
+- [x] Something new in every stage from 1 to 16
 
 ### Step 6: reasons to come back (0.6)
 
@@ -93,7 +92,7 @@ With no upgrades. Each upgrade level adds a little more to all three.
 | Longest wait between dives, before chance | 1.7 s | 1.3 s | 0.9 s |
 
 Shells thicken too: queens every 3 stages, moths and mites every 5. In 24 test games the demo player lasted from about
-1 to 12 minutes and reached between stage 2 and stage 41. From stage 8 queens fire three shots at once, and from stage 12
+1 to 9 minutes and reached between stage 2 and stage 31. From stage 8 queens fire three shots at once, and from stage 12
 moths fire two.
 
 ## Questions for you

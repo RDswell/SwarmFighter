@@ -3,7 +3,7 @@
 An arcade swarm shooter for iPhone, inspired by the fixed-screen space shooters of the early 1980s, with its own
 name, creatures, art and sound. It runs in Safari and can be added to the Home Screen.
 
-**Version 0.4.** Steps 1 to 4 of [PLAN.md](PLAN.md) are done.
+**Version 0.5.** Steps 1 to 5 of [PLAN.md](PLAN.md) are done.
 
 ## How to play
 
@@ -18,11 +18,26 @@ name, creatures, art and sound. It runs in Safari and can be added to the Home S
   clear every enemy shot and stun the attackers. Or hold on to it: a full lamp makes everything worth 1.5 times the points. Losing
   your ship empties it.
 - **Losing a queen** scares the swarm. It shrinks back and stops attacking for a moment.
-- **Every fourth stage is a parade.** Nothing shoots. Hit all 40 for 10,000 points.
+- **Every eighth stage is a giant.** The other fourth stages are parades. In a parade nothing shoots; hit all 40 for 10,000 points.
 - An extra ship arrives at 20,000 points, at 60,000, and every 100,000 after that.
 - On a computer: arrow keys or WASD to fly, space to fire, F for the Flare, P to pause.
 
 **Settings,** on the title and pause screens: drag speed, pause button on the left or right, music and sound.
+
+## The swarm
+
+| | First seen | What to know |
+|---|---|---|
+| Mite, moth, queen | Stage 1 | Queens take two hits and may snare your ship |
+| Beetle | Stage 3 | Its shield stops shots from the front. Hit it from the side as it turns, use a laser or missile, or break the shield with six hits |
+| Splitter (striped mite) | Stage 5 | Bursts into two little ones that dive at once |
+| Wisp | Stage 9 | Shots pass through it while it is faded |
+| Ember | Stage 13 | Bursts into sparks when hit, unless a Flare has stunned it |
+| Mother Moth | Stage 8 | Fires fans of shots and calls her young |
+| The Long Worm | Stage 16 | Shoot away the body, then the head. It speeds up as it shrinks |
+| The Lantern | Stage 24 | Guarded by four orbs that block your shots |
+
+After stage 24 the giants return in the same order, and tougher from stage 32.
 
 ## Upgrades
 

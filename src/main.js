@@ -1,4 +1,4 @@
-import { W, CLIMB, UPGRADES, LAMP, lampFull, newGame, step, resize, isParade } from './sim.js';
+import { W, CLIMB, UPGRADES, LAMP, lampFull, NEWS, isGiant, giantOf, giantLeft, newGame, step, resize, isParade } from './sim.js';
 import { bot } from './bot.js';
 import { prepare, sky, draw, COLORS, SKIES } from './art.js';
 import { sound, wake, hush, play, music } from './sound.js';
@@ -81,7 +81,7 @@ function hud() {
     $('lamp').setAttribute('aria-label', lampFull(g) ? 'Set off the flare' : 'Lamp ' + fill + '% full'); $('lamp').disabled = !lampFull(g);
   }
   put('score', g.score.toLocaleString());
-  put('stageNo', isParade(g.stage) ? 'Parade' : 'Stage ' + g.stage);
+  put('stageNo', isGiant(g.stage) ? 'Giant' : isParade(g.stage) ? 'Parade' : 'Stage ' + g.stage);
   const spare = Math.max(0, g.lives - (g.ship.up ? 1 : 0));
   put('lives', '▲'.repeat(Math.min(5, spare)) + (spare > 5 ? '+' : ''));
   $('lives').setAttribute('aria-label', spare + ' spare ships');
@@ -160,6 +160,13 @@ function events(real) {
       const top = e.level === UPGRADES[e.kind];
       fx.words.push({ x: Math.max(80, Math.min(W - 80, e.x)), y: e.y - 26, text: e.level ? NAMES[e.kind] + (top ? ' max' : e.level > 1 ? ' ' + e.level : '') : '1000', life: 1.3 });
     }
+    if (e.e === 'clang') sparks(e.x, e.y, '#d8f7ff', 3, 70);
+    if (e.e === 'crack') sparks(e.x, e.y, '#7fd6e8', calm ? 5 : 14, 130);
+    if (e.e === 'giantdown') {
+      for (let i = 0; i < (calm ? 2 : 7); i++) sparks(e.x + (Math.random() - 0.5) * 70, e.y + (Math.random() - 0.5) * 60, ['#ffd75e', '#ffc2dc', '#fff6cf'][i % 3], 14, 230);
+      if (!calm) fx.shake = 1.3;
+      if (real) { fx.slow = 1; say(e.name + ' falls', e.pts.toLocaleString() + ' points', 3); }
+    }
     if (e.e === 'fizzle') sparks(e.x, e.y, '#ffe9a8', 3, 60);
     if (!real) continue;
     if (e.e === 'lamp') {
@@ -197,7 +204,7 @@ function advance(dt) {
     step(g, DT, input);
     fx.lean += (Math.max(-0.3, Math.min(0.3, (g.ship.x - x) * 0.13)) - fx.lean) * 0.08;
     if (mode === 'play') {
-      if (g.stage !== was) say(isParade(g.stage) ? 'Parade' : 'Stage ' + g.stage, isParade(g.stage) ? 'They won\'t shoot. Hit all 40!' : '');
+      if (g.stage !== was) say(isGiant(g.stage) ? giantOf(g.stage)[1] : isParade(g.stage) ? 'Parade' : 'Stage ' + g.stage, NEWS[g.stage] || (isParade(g.stage) ? 'Hit all 40!' : ''), NEWS[g.stage] ? 2.8 : 1.8);
       events(true);
       if (g.phase === 'over' && g.pt > 0.9) finish();
     } else { events(false); if (onTitle() && g.phase === 'over') demo(); }
@@ -212,6 +219,7 @@ function advance(dt) {
 // how frantic the music is: rises as the swarm thins, and a little with each stage
 function energy() {
   if (isParade(g.stage)) return 0.5;
+  if (isGiant(g.stage)) return 0.45 + 0.55 * (1 - giantLeft(g));
   const thin = g.phase === 'play' ? 1 - g.foes.length / 38 : 0;
   return Math.min(1, thin * 0.85 + Math.min(0.25, g.stage * 0.02));
 }
@@ -229,7 +237,7 @@ function frame(now) {
     advance(dt * (1 - 0.75 * Math.min(1, fx.slow * 3))); paintFrame(); if (mode === 'play') hud();
   }
   const parade = isParade(g.stage);
-  music(mode === 'play' && g.phase !== 'over' ? (parade ? 'parade' : 'swarm') : '', energy());
+  music(mode === 'play' && g.phase !== 'over' ? (parade ? 'parade' : g.giant ? 'giant' : 'swarm') : '', energy());
   requestAnimationFrame(frame);
 }
 

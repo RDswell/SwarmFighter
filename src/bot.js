@@ -6,10 +6,10 @@ export function bot(g) {
   let best = s.x, bestCost = Infinity;
   let aim = null, near = Infinity;
   for (const f of g.foes) {
-    if (f.st === 'wait' || f.y < 0 || f.y > g.shipY - 50) continue;
+    if (f.st === 'wait' || f.y < 0 || f.y > g.shipY - 50 || f.faded) continue;
     const lead = f.px === undefined ? 0 : (f.x - f.px) * 60 * ((g.shipY - f.y) / SHOT_SPEED);
     const x = f.x + Math.max(-60, Math.min(60, lead));
-    const d = Math.abs(x - s.x) - (f.diving ? 60 : 0) - (f.captive && f.diving ? 200 : 0);
+    const d = Math.abs(x - s.x) - (f.diving ? 60 : 0) - (f.captive && f.diving ? 200 : 0) + (f.shield > 0 && f.st === 'form' ? 150 : 0) + (f.kind === 'wormhead' && g.foes.length > 1 ? 400 : 0);
     if (d < near) { near = d; aim = x; }
   }
   for (const f of g.foes) f.px = f.x;
@@ -25,7 +25,7 @@ export function bot(g) {
     }
     for (const f of g.foes) {
       if (f.st === 'beam' && Math.abs(f.x - x) < 42) c += 900;
-      if (f.diving && f.y > g.shipY - 150 && Math.abs(f.x - x) < 40) c += (40 - Math.abs(f.x - x)) * 25;
+      if ((f.diving || f.st === 'giant') && f.y > g.shipY - 150 && Math.abs(f.x - x) < 40) c += (40 - Math.abs(f.x - x)) * 25;
     }
     if (c < bestCost) { bestCost = c; best = x; }
   }

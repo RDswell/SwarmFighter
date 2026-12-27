@@ -1,5 +1,5 @@
 // Every picture is drawn here with code. Sprites are painted once at screen sharpness, then stamped.
-import { W, LAMP } from './sim.js';
+import { W, LAMP, SHIELD, glowOf, giantLeft } from './sim.js';
 const TAU = Math.PI * 2;
 
 // sky top, sky middle, horizon glow, planet, far hills
@@ -10,6 +10,7 @@ export const SKIES = [
   ['#3a0d16', '#a33a2c', '#ffd98a', '#300a14', '#621b20'],
 ];
 export const COLORS = { mite: '#ff7a5c', moth: '#ffc2dc', queen: '#ffd75e', ship: '#f6fff4', bolt: '#fff3b8', beam: '#ffe08a',
+  beetle: '#7fd6e8', splitter: '#ffb14d', mitelet: '#ffb14d', wisp: '#b9c8ff', ember: '#ff5130', mother: '#ff9ed0', wormhead: '#9be564', worm: '#9be564', lantern: '#ffcf5a', orb: '#ffcf5a',
   side: '#8ff5ec', spread: '#ffe08a', laser: '#c9b3ff', missile: '#ffb0c8', points: '#ffffff' };
 
 let S = 2, sprites = {}, glows = {};
@@ -67,6 +68,67 @@ const paint = {
     x.fillStyle = '#fff6cf'; x.beginPath(); x.moveTo(-7, 9); x.lineTo(-7, 16); x.lineTo(-3, 12.5); x.lineTo(0, 17); x.lineTo(3, 12.5); x.lineTo(7, 16); x.lineTo(7, 9); x.closePath(); x.fill();
     eyes(x, 6.4, 3.6, 2.4);
   },
+  beetle(x, o) {
+    both(x, () => { x.strokeStyle = '#123c52'; x.lineWidth = 1.8; x.lineCap = 'round'; for (const y of [-6, 0, 5]) { x.beginPath(); x.moveTo(6, y); x.lineTo(12 + o * 1.5, y - 3 + o * 2); x.stroke(); } });
+    x.fillStyle = '#0f5570'; oval(x, 0, -2, 9.5, 10.5);
+    x.fillStyle = '#2fa3bd'; oval(x, -4, -3, 5, 9); oval(x, 4, -3, 5, 9);
+    x.fillStyle = '#0f5570'; x.fillRect(-0.7, -12, 1.4, 18); x.fillStyle = '#bdf3ff'; oval(x, -5, -6, 1.6, 2.6);
+    x.fillStyle = '#123c52'; oval(x, 0, 7, 6, 4.4); eyes(x, 7, 3, 1.9);
+  },
+  splitter(x, o) {
+    paint.mite(x, o);
+    x.fillStyle = '#ffd24d'; oval(x, 0, -1.5, 6.6, 7); x.fillStyle = '#e0562a'; x.fillRect(-6, -5, 12, 2.4); x.fillRect(-6.4, -0.6, 12.8, 2.4);
+    x.strokeStyle = '#fff6cf'; x.lineWidth = 1.5; x.setLineDash([2, 1.6]); x.beginPath(); x.moveTo(0, -9); x.lineTo(0, 3); x.stroke(); x.setLineDash([]);
+    eyes(x, 5, 3.4, 2.2);
+  },
+  mitelet(x, o) { x.scale(0.66, 0.66); paint.splitter(x, o); },
+  wisp(x, o) {
+    x.fillStyle = '#6f86ff'; x.beginPath(); x.moveTo(-9, 3); x.bezierCurveTo(-13, -6, -8, -10 - o * 3, -5, -16); x.bezierCurveTo(-3, -11, 0, -12, 1, -18 + o * 3); x.bezierCurveTo(5, -12, 7, -11, 8, -14 - o * 2); x.bezierCurveTo(11, -7, 12, -2, 9, 3); x.bezierCurveTo(7, 12, -7, 12, -9, 3); x.fill();
+    x.fillStyle = '#b9c8ff'; oval(x, 0, 1, 7, 8); x.fillStyle = '#f3f6ff'; oval(x, 0, 2, 4.6, 5.6);
+    eyes(x, 2, 2.8, 1.9); x.strokeStyle = '#2a0f1c'; x.lineWidth = 1.1; x.beginPath(); x.arc(0, 5, 1.6, 0.2, 2.9); x.stroke();
+  },
+  ember(x, o) {
+    both(x, () => { x.fillStyle = '#ff9a4a'; x.beginPath(); x.moveTo(4, -3); x.lineTo(15 - o * 3, -10); x.lineTo(13 - o * 2, -3); x.lineTo(16 - o * 4, 2); x.lineTo(5, 4); x.fill(); });
+    x.fillStyle = '#ffb14d'; oval(x, 0, 0, 10, 11); x.fillStyle = '#3a0c16'; oval(x, 0, 0, 8.4, 9.4);
+    x.strokeStyle = '#ff7a2c'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(-5, -5); x.lineTo(-1, -2); x.lineTo(-3, 2); x.moveTo(4, -7); x.lineTo(2, -2); x.lineTo(6, 1); x.stroke();
+    x.fillStyle = '#ffd24d'; both(x, () => oval(x, 3.2, 5, 2.4, 1.8)); x.fillStyle = '#3a0c16'; both(x, () => oval(x, 3, 5.3, 1, 1.2));
+  },
+  mother(x, o) {
+    x.save(); x.scale(1 - o * 0.22, 1);
+    both(x, () => {
+      x.fillStyle = '#8b2f8f'; x.beginPath(); x.moveTo(8, -10); x.bezierCurveTo(20, -52, 72, -46, 64, -8); x.bezierCurveTo(60, 12, 30, 14, 8, 8); x.fill();
+      x.fillStyle = '#ff9ed0'; x.beginPath(); x.moveTo(9, -8); x.bezierCurveTo(22, -42, 62, -38, 55, -9); x.bezierCurveTo(50, 6, 28, 8, 9, 5); x.fill();
+      x.fillStyle = '#c34fa6'; x.beginPath(); x.moveTo(8, 4); x.bezierCurveTo(44, 4, 50, 34, 34, 42); x.bezierCurveTo(20, 42, 12, 24, 8, 14); x.fill();
+      x.fillStyle = '#ffd9ec'; oval(x, 25, 24, 7, 8); x.fillStyle = '#8b2f8f'; oval(x, 25, 24, 3, 4);
+      x.fillStyle = '#fff3b8'; oval(x, 40, -18, 12, 12); x.fillStyle = '#4a1057'; oval(x, 40, -18, 8, 8); x.fillStyle = '#fff'; oval(x, 37, -21, 2.8, 2.8);
+      x.strokeStyle = '#ffd9ec'; x.lineWidth = 1.6; for (const k of [-34, -22]) { x.beginPath(); x.moveTo(12, -6); x.lineTo(24, k); x.stroke(); }
+    });
+    x.restore();
+    both(x, () => { x.strokeStyle = '#ffe9f3'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(4, 30); x.quadraticCurveTo(10, 48, 24, 46); x.stroke(); });
+    x.fillStyle = '#fff0f6'; oval(x, 0, 0, 13, 33); x.fillStyle = '#e983b8'; for (const y of [-24, -14, -4]) oval(x, 0, y, 10 - Math.abs(y + 10) * 0.12, 3);
+    x.fillStyle = '#ffd75e'; x.beginPath(); x.moveTo(-9, 9); x.lineTo(-11, 1); x.lineTo(-4, 5); x.lineTo(0, -2); x.lineTo(4, 5); x.lineTo(11, 1); x.lineTo(9, 9); x.fill();
+    eyes(x, 18, 6, 4.6);
+  },
+  worm(x, o) {
+    both(x, () => { x.fillStyle = '#2c6b3a'; x.beginPath(); x.moveTo(9, -4); x.lineTo(18 + o * 2, 0); x.lineTo(9, 5); x.fill(); });
+    x.fillStyle = '#2f8f4a'; oval(x, 0, 0, 13, 13); x.fillStyle = '#9be564'; oval(x, 0, -1, 10, 10); x.fillStyle = '#e8ffc2'; oval(x, -3, -5, 3.6, 2.6);
+    x.fillStyle = '#2f8f4a'; oval(x, 0, 2, 4, 4);
+  },
+  wormhead(x, o) {
+    both(x, () => { x.fillStyle = '#fff6cf'; x.beginPath(); x.moveTo(5, 14); x.quadraticCurveTo(16 + o * 3, 18, 8, 28); x.quadraticCurveTo(9, 20, 2, 18); x.fill(); x.strokeStyle = '#2c6b3a'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(9, -12); x.quadraticCurveTo(20, -20, 24, -13); x.stroke(); });
+    x.fillStyle = '#2f8f4a'; oval(x, 0, 0, 19, 19); x.fillStyle = '#9be564'; oval(x, 0, -2, 15.5, 15); x.fillStyle = '#e8ffc2'; oval(x, -5, -10, 5, 3);
+    eyes(x, 5, 7, 4.6); x.fillStyle = '#2f8f4a'; both(x, () => { x.save(); x.translate(7, -1); x.rotate(0.35); x.fillRect(-6, -1.6, 12, 3.2); x.restore(); });
+  },
+  lantern(x, o) {
+    x.strokeStyle = '#7a4a12'; x.lineWidth = 4; x.beginPath(); x.arc(0, -36, 9, 0, TAU); x.stroke();
+    x.fillStyle = '#7a4a12'; x.beginPath(); x.moveTo(-14, -34); x.lineTo(14, -34); x.lineTo(28, -22); x.lineTo(-28, -22); x.fill();
+    const gr = x.createRadialGradient(0, 4, 2, 0, 4, 32); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.5, '#ffd75e'); gr.addColorStop(1, '#f08a24');
+    x.fillStyle = gr; x.beginPath(); x.moveTo(-25, -22); x.bezierCurveTo(-36, 0, -32, 22, -20, 28); x.lineTo(20, 28); x.bezierCurveTo(32, 22, 36, 0, 25, -22); x.fill();
+    x.strokeStyle = '#a8591688'; x.lineWidth = 2.5; both(x, () => { x.beginPath(); x.moveTo(9, -22); x.bezierCurveTo(14, 0, 13, 18, 8, 28); x.stroke(); });
+    x.fillStyle = '#7a4a12'; x.fillRect(-22, 27, 44, 8); both(x, () => { x.beginPath(); x.moveTo(14, 35); x.lineTo(20, 46 - o * 3); x.lineTo(22, 35); x.fill(); });
+    eyes(x, 2, 10, 5.4); x.fillStyle = '#5a1a0c'; x.beginPath(); x.moveTo(-10, 13); x.quadraticCurveTo(0, 24 + o * 3, 10, 13); x.quadraticCurveTo(0, 17, -10, 13); x.fill();
+  },
+  orb(x, o) { x.fillStyle = '#7a4a12'; oval(x, 0, 0, 13, 13); x.fillStyle = '#ffb84a'; oval(x, 0, 0, 10, 10); x.fillStyle = '#fff3b8'; oval(x, 0, 0, 5 + o * 2, 5 + o * 2); },
   ship(x) { // faces up
     both(x, () => {
       x.fillStyle = '#1b8f9c'; x.beginPath(); x.moveTo(3, -2); x.lineTo(14, 9); x.lineTo(13, 13); x.lineTo(3, 9); x.fill();
@@ -81,9 +143,11 @@ const paint = {
 export function prepare(scale) {
   if (scale === S && sprites.ship) return;
   S = scale; sprites = {}; glows = {};
-  for (const k of ['mite', 'moth', 'queen']) {
-    sprites[k] = [0, 0.33, 0.66, 1].map((o) => sheet(52, (x) => paint[k](x, o)));
-    const f = sheet(52, (x) => { paint[k](x, 0.33); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(-26, -26, 52, 52); });
+  for (const k of Object.keys(paint)) {
+    if (k === 'ship') continue;
+    const z = { mother: 152, lantern: 112, wormhead: 68 }[k] || 52;
+    sprites[k] = [0, 0.33, 0.66, 1].map((o) => sheet(z, (x) => paint[k](x, o)));
+    const f = sheet(z, (x) => { paint[k](x, 0.33); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 9999, 9999); });
     sprites[k + '!'] = f;
   }
   sprites.ship = sheet(44, (x) => paint.ship(x));
@@ -194,12 +258,23 @@ export function draw(c, g, fx, bg, calm, demo) {
     c.restore();
   }
   for (const f of g.foes) if (f.st === 'beam' || f.st === 'snare') beam(c, g, f);
-  for (const f of g.foes) {
+  if (g.giant && g.phase !== 'clear' && !demo) giantBar(c, g);
+  // the worm's head goes on top of its body
+  const cast = g.giant?.kind === 'wormhead' ? [...g.foes].sort((a, b) => (b.i || 0) - (a.i || 0)) : g.foes;
+  for (const f of cast) {
     if (f.st === 'wait') continue;
+    c.globalAlpha = 0.16 + 0.84 * glowOf(g, f);
     const fl = 0.5 + 0.5 * Math.sin(g.t * (f.diving ? 26 : 9) + f.id);
-    stamp(c, glow(COLORS[f.kind]), f.x, f.y, 0, f.kind === 'queen' ? 1.05 : 0.8);
+    stamp(c, glow(COLORS[f.kind]), f.x, f.y, 0, { queen: 1.05, mother: 3.2, lantern: 3.4, wormhead: 1.4 }[f.kind] || 0.8);
     if (f.captive) stamp(c, sprites.ship, f.x + Math.sin(f.a) * 24, f.y - Math.cos(f.a) * 24, f.a, 0.8);
     stamp(c, f.flash ? sprites[f.kind + '!'] : sprites[f.kind][f.stun > 0 ? 3 : Math.round(fl * 3)], f.x, f.y, f.a + (f.stun > 0 ? Math.sin(g.t * 14 + f.id) * 0.22 : 0));
+    if (f.shield > 0) { // a curved plate, cracking as it takes hits
+      c.save(); c.translate(f.x, f.y); c.rotate(f.a); c.globalAlpha = f.stun > 0 ? 0.25 : 1;
+      c.strokeStyle = '#e4fbff'; c.lineWidth = 3.6; c.lineCap = 'round'; c.beginPath(); c.arc(0, -2, 17, 0.55, Math.PI - 0.55); c.stroke();
+      c.strokeStyle = '#3f9fb5'; c.lineWidth = 1.3; for (let i = 0; i < SHIELD - f.shield; i++) { const a = 0.75 + i * 0.33; c.beginPath(); c.moveTo(Math.cos(a) * 14.5, Math.sin(a) * 14.5 - 2); c.lineTo(Math.cos(a + 0.08) * 19, Math.sin(a + 0.08) * 19 - 2); c.stroke(); }
+      c.restore();
+    }
+    c.globalAlpha = 1;
     if (f.stun > 0) for (let i = 0; i < 3; i++) { // seeing stars
       const a = g.t * 5 + (i * TAU) / 3; c.fillStyle = '#fff3b8'; oval(c, f.x + Math.cos(a) * 17, f.y - 13 + Math.sin(a) * 5, 2, 2);
     }
@@ -267,6 +342,11 @@ export function draw(c, g, fx, bg, calm, demo) {
   c.globalAlpha = 1;
 }
 
+function giantBar(c, g) {
+  const x = 112, w = 150, y = g.top + 4, k = giantLeft(g);
+  c.fillStyle = '#021519b0'; c.fillRect(x - 2, y - 2, w + 4, 9);
+  c.fillStyle = k < 0.5 ? '#ff7a5c' : '#ffd75e'; c.fillRect(x, y, w * k, 5);
+}
 function beam(c, g, f) {
   const open = f.st === 'snare' ? 1 : Math.max(0, Math.min(1, (f.beam - 0.1) * 2, (3.7 - f.beam) * 2));
   const y0 = f.y + 14, y1 = g.shipY + 18, w = 34 * open;

@@ -1,6 +1,6 @@
 // node test/sim.mjs  - checks the rules, then lets the demo player play whole games.
 import assert from 'node:assert/strict';
-import { newGame, step, dive, formation, isParade, upgrade, LAMP, lampFull, W, CLIMB, UPGRADES } from '../src/sim.js';
+import { newGame, step, dive, formation, isParade, upgrade, LAMP, lampFull, NEWS, SHIELD, isGiant, giantLeft, glowOf, W, CLIMB, UPGRADES } from '../src/sim.js';
 import { bot } from '../src/bot.js';
 
 const DT = 1 / 120;
@@ -9,7 +9,7 @@ const settle = (g) => { for (let i = 0; i < 40 / DT && !(g.phase === 'play' && g
 
 // every shape fits on the screen and holds the same swarm
 for (let st = 1; st < 30; st++) {
-  if (isParade(st)) continue;
+  if (isParade(st) || isGiant(st)) continue;
   const { slots } = formation(st);
   assert.equal(slots.length, 38);
   for (const a of slots) {
@@ -90,6 +90,44 @@ for (const [kind, secs] of [['laser', 3], ['spread', 3], ['side', 3], ['missile'
   assert.equal(g.bolts.length, 0, 'shots are gone'); assert.ok(a.stun > 0, 'the diver is stunned');
   const y = a.y; step(g, DT, {}); assert.equal(a.y, y); for (let i = 0; i < 3 / DT; i++) { g.diveT = 9; step(g, DT, {}); } assert.notEqual(a.y, y, 'it wakes up');
   g.lamp = LAMP; g.ship.inv = 0; g.bolts = [{ x: g.ship.x, y: g.ship.y, vx: 0, vy: 1 }]; step(g, DT, {}); assert.equal(g.lamp, 0, 'losing a ship empties the lamp');
+}
+
+// every stage up to 16 brings something new
+for (let st = 2; st <= 16; st++) assert.ok(NEWS[st], 'news for stage ' + st);
+
+// new creatures
+{
+  const at = (stage, kind) => { const g = newGame({ stage }); settle(g); g.nextDrop = 999; const f = g.foes.find((o) => o.kind === kind); assert.ok(f, kind + ' in stage ' + stage); return [g, f]; };
+  const up = (g, f) => { g.diveT = 9; g.shots = [{ x: f.x, y: f.y }]; step(g, DT, {}); };
+  let [g, f] = at(3, 'beetle'); f.hp = 1;
+  up(g, f); assert.ok(g.foes.includes(f) && f.shield === SHIELD - 1, 'a shot from the front bounces off');
+  g.shots = [{ x: f.x, y: f.y, vx: 600, vy: -60 }]; step(g, DT, {}); assert.ok(!g.foes.includes(f), 'a shot from the side gets through');
+  f = g.foes.find((o) => o.kind === 'beetle'); f.hp = 1; for (let i = 0; i < SHIELD; i++) up(g, f); assert.equal(f.shield, 0, 'the shield breaks'); up(g, f); assert.ok(!g.foes.includes(f));
+  [g, f] = at(5, 'splitter'); const n = g.foes.length; up(g, f); assert.equal(g.foes.length, n + 1); assert.equal(g.foes.filter((o) => o.kind === 'mitelet').length, 2, 'it splits');
+  for (let i = 0; i < 8 / DT; i++) { g.diveT = 9; g.ship.inv = 9; step(g, DT, {}); } assert.ok(!g.foes.some((o) => o.kind === 'mitelet'), 'little ones fly away');
+  [g, f] = at(9, 'wisp'); let hid = 0, lit = 0;
+  for (let i = 0; i < 6 / DT; i++) { g.diveT = 9; step(g, DT, {}); if (glowOf(g, f) < 0.3) hid++; if (glowOf(g, f) > 0.9) lit++; } assert.ok(hid > 100 && lit > 100, 'it comes and goes');
+  while (glowOf(g, f) > 0.1) { g.diveT = 9; step(g, DT, {}); } f.hp = 1; up(g, f); assert.ok(g.foes.includes(f), 'shots pass through a faded wisp');
+  while (glowOf(g, f) < 0.9) { g.diveT = 9; step(g, DT, {}); } up(g, f); assert.ok(!g.foes.includes(f));
+  [g, f] = at(13, 'ember'); f.hp = 1; g.bolts = []; up(g, f); assert.equal(g.bolts.length, 3, 'it bursts into sparks');
+  [g, f] = at(13, 'ember'); f.hp = 1; g.bolts = []; f.stun = 1; up(g, f); assert.equal(g.bolts.length, 0, 'but not when stunned');
+}
+
+// giants: each can be beaten, with poor or rich weapons, in a sensible time, and cannot be rammed to death
+for (const [stage, name] of [[8, 'mother'], [16, 'wormhead'], [24, 'lantern'], [32, 'mother']]) for (const rich of [0, 2]) {
+  const g = newGame({ stage: stage - 1, H: 780 }); for (let i = 0; i < rich; i++) for (const k of ['side', 'spread', 'missile']) upgrade(g, k);
+  g.foes = []; let inp = {}, t0 = 0, tick = 0, gifts = 0;
+  for (let i = 0; i < 160 / DT && g.stage <= stage; i++) {
+    if (tick++ % 8 === 0) inp = bot(g); g.ship.inv = 9; step(g, DT, inp);
+    if (g.stage === stage) { t0 ||= g.t; assert.ok(giantLeft(g) >= 0 && giantLeft(g) <= 1); gifts += g.ev.filter((e) => e.e === 'bubble').length; } g.ev.length = 0;
+  }
+  const secs = Math.round(g.t - t0); console.log(name, 'stage', stage, rich ? 'well armed' : 'plain gun', secs + 's', gifts, 'bubbles');
+  assert.equal(g.stage, stage + 1, name + ' can be beaten'); assert.ok(secs > 9 && secs < 90, name + ' takes ' + secs); assert.ok(gifts >= 2);
+}
+{
+  const g = newGame({ stage: 16 }); const m = g.foes[0], hp = giantLeft(g);
+  for (let i = 0; i < 60 / DT && m.y < g.shipY - CLIMB + 5; i++) { g.ship.inv = 9; step(g, DT, {}); }
+  g.ship.x = m.x; g.ship.y = m.y; g.ship.inv = 0; g.bolts = []; step(g, DT, { x: m.x, y: m.y }); assert.ok(!g.ship.up && giantLeft(g) === hp, 'ramming only hurts you');
 }
 
 // losing a queen makes the swarm hold back, then settle again

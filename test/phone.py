@@ -61,6 +61,11 @@ with sync_playwright() as p:
         page.evaluate("()=>{const g=swarmfighter.g;g.score=24680;g.lives=0;g.ship.up=false;g.ship.back=0}"); page.wait_for_timeout(1400)
         assert page.evaluate("swarmfighter.mode") == 'over'; shot('over')
         page.tap('#again'); assert page.evaluate("[swarmfighter.mode, swarmfighter.g.score]") == ['play', 0]
+        for st, n in ((3, 7), (7, 7), (10, 7), (15, 7), (8, 6), (16, 9), (24, 6), (12, 4)):
+            page.evaluate("""async([st,n])=>{const s=swarmfighter,{step}=await import('/src/sim.js'),{bot}=await import('/src/bot.js');const g=s.newGame({H:s.g.H,top:s.g.top,bottom:s.g.bottom,stage:st,seed:4});s.game=g;
+              if(st%8===0)for(let i=0;i<n*120;i++){g.ship.inv=9;step(g,1/120,i>300?bot(g):{});g.ev.length=0}else if(st===12)for(let i=0;i<n*120;i++)step(g,1/120,{});
+              else for(let i=0;i<5000&&!(g.phase==='play'&&g.foes.every(f=>f.st==='form'));i++){g.diveT=.6;g.ship.inv=9;step(g,1/120,{});g.bolts=[];g.ev.length=0}
+              g.ship.inv=0;s.paintFrame()}""", [st, n]); shot(f'stage{st}')
         ms = page.evaluate("()=>{const t=performance.now();for(let i=0;i<60;i++)swarmfighter.paintFrame();return (performance.now()-t)/60}")
         page.reload(); page.wait_for_timeout(200); assert page.inner_text('#best') == '24,680'
         assert not errs, errs
