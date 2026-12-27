@@ -17,7 +17,7 @@ const KINDS = {
   mitelet: { hp: 1, r: 9, score: 40, dive: 260 },
   wisp: { hp: 1, r: 13, score: 110, dive: 225 }, // fades out while it rests; shots pass through
   ember: { hp: 1, r: 12, score: 90, dive: 210 }, // throws sparks when it bursts
-  mother: { hp: 1, r: 40, score: 5000 }, wormhead: { hp: 1, r: 19, score: 6000 }, worm: { hp: 1, r: 14, score: 200 },
+  leader: { hp: 1, r: 40, score: 5000 }, wormhead: { hp: 1, r: 19, score: 6000 }, worm: { hp: 1, r: 14, score: 200 },
   lantern: { hp: 1, r: 32, score: 8000 }, orb: { hp: 1, r: 13, score: 150 },
 };
 export const SHIELD = 6; // hits before a beetle's shield breaks
@@ -102,12 +102,12 @@ export function formation(stage) {
 }
 export const isGiant = (stage) => stage % 8 === 0;
 export const isParade = (stage) => stage % 4 === 0 && !isGiant(stage);
-export const GIANTS = [['mother', 'Mother Moth'], ['wormhead', 'The Long Worm'], ['lantern', 'The Lantern']];
+export const GIANTS = [['leader', 'Swarm Leader'], ['wormhead', 'The Long Worm'], ['lantern', 'The Lantern']];
 export const giantOf = (stage) => GIANTS[(stage / 8 - 1) % GIANTS.length];
 // what each stage brings that the one before did not
 export const NEWS = {
   2: 'They shoot on the way in', 3: 'Beetles: hit them from the side', 4: "They won't shoot. Hit all 40!", 5: 'Striped mites split in two',
-  6: 'Moths swap places', 7: 'More beetles', 8: 'She calls her young', 9: 'Wisps: wait until they glow', 10: 'Wisps behind shields',
+  6: 'Moths swap places', 7: 'More beetles', 8: 'It calls the swarm to its side', 9: 'Wisps: wait until they glow', 10: 'Wisps behind shields',
   11: 'Mites dive in a stream', 12: 'Small and quick. Hit all 40!', 13: 'Embers burst into sparks', 14: 'Embers, wisps and splitters', 15: 'Everyone at once',
   16: 'Shorten it, then hit the head', 24: 'Break its guards first',
 };
@@ -208,13 +208,13 @@ function callGiant(g) {
   const add = (kd, hp, o) => { const f = makeFoe(g, kd); Object.assign(f, { st: 'giant', x: W / 2, y: -90, hp: Math.round(hp * k), ...o }); f.max = f.hp; g.foes.push(f); return f; };
   g.shape = 'giant';
   g.giant = { kind, age: 0, tau: 0, shot: 3.4, call: 5, spin: 0, gifts: [0.66, 0.33], name: giantOf(g.stage)[1], more: true };
-  if (kind === 'mother') add('mother', 52);
+  if (kind === 'leader') add('leader', 52);
   if (kind === 'wormhead') { add('wormhead', 18); for (let i = 1; i <= 10; i++) add('worm', 4.2, { i }); }
   if (kind === 'lantern') { add('lantern', 34); for (let i = 0; i < 4; i++) add('orb', 3, { i }); }
   g.giant.max = giantHp(g);
   emit(g, 'giant');
 }
-const BODY = { mother: ['mother'], wormhead: ['wormhead', 'worm'], lantern: ['lantern'] };
+const BODY = { leader: ['leader'], wormhead: ['wormhead', 'worm'], lantern: ['lantern'] };
 const giantHp = (g) => g.foes.reduce((n, f) => n + (f.st === 'giant' && BODY[g.giant.kind].includes(f.kind) ? f.hp : 0), 0);
 export const giantLeft = (g) => (g.giant ? Math.max(0, giantHp(g) / g.giant.max) : 0);
 function spray(g, x, y, angles, v) { // angle 0 is straight down
@@ -233,7 +233,7 @@ function moveGiant(g, dt) {
   const left = giantLeft(g), angry = left < 0.5, awake = boss.stun > 0 ? 0 : dt;
   q.age += dt; q.tau += awake; q.shot -= awake; q.call -= awake;
   const enter = 1 - Math.min(1, q.age / 2.6), slide = enter * enter * 260;
-  if (q.kind === 'mother') {
+  if (q.kind === 'leader') {
     boss.x = W / 2 + Math.sin(q.tau * (angry ? 1.05 : 0.7)) * 95;
     boss.y = g.top + 92 + Math.sin(q.tau * 1.3) * 16 - slide;
     boss.a = Math.cos(q.tau * (angry ? 1.05 : 0.7)) * -0.12;

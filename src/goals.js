@@ -6,7 +6,7 @@ export const GOALS = [
   { id: 's20', name: 'Score 20,000', test: (r) => r.score >= 20000 },
   { id: 'max', name: 'Take an upgrade to its top level', test: (r) => r.maxed >= 1 },
   { id: 'dazzle', name: 'Catch 8 shots and attackers in one Flare', test: (r) => r.dazzled >= 8 },
-  { id: 'mother', name: 'Defeat Mother Moth', test: (r) => r.felled.mother },
+  { id: 'mother', name: 'Defeat the Swarm Leader', test: (r) => r.felled.leader },
   { id: 'days3', name: 'Play the daily swarm on 3 days', test: (r) => r.days >= 3 },
   { id: 'perfect', name: 'Hit all 40 in a parade', test: (r) => r.perfect >= 1 },
   { id: 'whole', name: 'Reach stage 6 without losing a ship', test: (r) => r.stage >= 6 && !r.lost },

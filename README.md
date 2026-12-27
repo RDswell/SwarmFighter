@@ -3,7 +3,7 @@
 An arcade swarm shooter for iPhone, inspired by the fixed-screen space shooters of the early 1980s, with its own
 name, creatures, art and sound. It runs in Safari and can be added to the Home Screen.
 
-**Version 0.6.** Steps 1 to 6 of [PLAN.md](PLAN.md) are done.
+**Version 0.6.1.** Steps 1 to 6 of [PLAN.md](PLAN.md) are done.
 
 ## How to play
 
@@ -43,7 +43,7 @@ Scores, goals and settings are kept on your phone, in the browser. Clearing Safa
 | Splitter (striped mite) | Stage 5 | Bursts into two little ones that dive at once |
 | Wisp | Stage 9 | Shots pass through it while it is faded |
 | Ember | Stage 13 | Bursts into sparks when hit, unless a Flare has stunned it |
-| Mother Moth | Stage 8 | Fires fans of shots and calls her young |
+| The Swarm Leader | Stage 8 | Its core glows just before it fires a fan of shots. Below half health it turns red and speeds up |
 | The Long Worm | Stage 16 | Shoot away the body, then the head. It speeds up as it shrinks |
 | The Lantern | Stage 24 | Guarded by four orbs that block your shots |
 
@@ -83,6 +83,7 @@ Then open http://localhost:8000. There is nothing to install or build.
 | `src/card.js` | The score picture |
 | `src/bot.js` | The demo player, used on the title screen and by the tests |
 | `src/art.js` | Every creature and sky, drawn with code |
+| `src/leader.js` | The Swarm Leader, drawn in layers |
 | `src/sound.js` | Every sound and the music, made with code |
 | `src/main.js` | Touch, screens and the clock |
 

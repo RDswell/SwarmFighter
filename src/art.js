@@ -1,5 +1,6 @@
 // Every picture is drawn here with code. Sprites are painted once at screen sharpness, then stamped.
 import { W, LAMP, SHIELD, glowOf, giantLeft } from './sim.js';
+import { prepareLeader, drawLeader } from './leader.js';
 const TAU = Math.PI * 2;
 
 // sky top, sky middle, horizon glow, planet, far hills
@@ -10,7 +11,7 @@ export const SKIES = [
   ['#3a0d16', '#a33a2c', '#ffd98a', '#300a14', '#621b20'],
 ];
 export const COLORS = { mite: '#ff7a5c', moth: '#ffc2dc', queen: '#ffd75e', ship: '#f6fff4', bolt: '#fff3b8', beam: '#ffe08a',
-  beetle: '#7fd6e8', splitter: '#ffb14d', mitelet: '#ffb14d', wisp: '#b9c8ff', ember: '#ff5130', mother: '#ff9ed0', wormhead: '#9be564', worm: '#9be564', lantern: '#ffcf5a', orb: '#ffcf5a',
+  beetle: '#7fd6e8', splitter: '#ffb14d', mitelet: '#ffb14d', wisp: '#b9c8ff', ember: '#ff5130', leader: '#38dcd6', wormhead: '#9be564', worm: '#9be564', lantern: '#ffcf5a', orb: '#ffcf5a',
   side: '#8ff5ec', spread: '#ffe08a', laser: '#c9b3ff', missile: '#ffb0c8', points: '#ffffff' };
 
 let S = 2, sprites = {}, glows = {};
@@ -93,22 +94,6 @@ const paint = {
     x.strokeStyle = '#ff7a2c'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(-5, -5); x.lineTo(-1, -2); x.lineTo(-3, 2); x.moveTo(4, -7); x.lineTo(2, -2); x.lineTo(6, 1); x.stroke();
     x.fillStyle = '#ffd24d'; both(x, () => oval(x, 3.2, 5, 2.4, 1.8)); x.fillStyle = '#3a0c16'; both(x, () => oval(x, 3, 5.3, 1, 1.2));
   },
-  mother(x, o) {
-    x.save(); x.scale(1 - o * 0.22, 1);
-    both(x, () => {
-      x.fillStyle = '#8b2f8f'; x.beginPath(); x.moveTo(8, -10); x.bezierCurveTo(20, -52, 72, -46, 64, -8); x.bezierCurveTo(60, 12, 30, 14, 8, 8); x.fill();
-      x.fillStyle = '#ff9ed0'; x.beginPath(); x.moveTo(9, -8); x.bezierCurveTo(22, -42, 62, -38, 55, -9); x.bezierCurveTo(50, 6, 28, 8, 9, 5); x.fill();
-      x.fillStyle = '#c34fa6'; x.beginPath(); x.moveTo(8, 4); x.bezierCurveTo(44, 4, 50, 34, 34, 42); x.bezierCurveTo(20, 42, 12, 24, 8, 14); x.fill();
-      x.fillStyle = '#ffd9ec'; oval(x, 25, 24, 7, 8); x.fillStyle = '#8b2f8f'; oval(x, 25, 24, 3, 4);
-      x.fillStyle = '#fff3b8'; oval(x, 40, -18, 12, 12); x.fillStyle = '#4a1057'; oval(x, 40, -18, 8, 8); x.fillStyle = '#fff'; oval(x, 37, -21, 2.8, 2.8);
-      x.strokeStyle = '#ffd9ec'; x.lineWidth = 1.6; for (const k of [-34, -22]) { x.beginPath(); x.moveTo(12, -6); x.lineTo(24, k); x.stroke(); }
-    });
-    x.restore();
-    both(x, () => { x.strokeStyle = '#ffe9f3'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(4, 30); x.quadraticCurveTo(10, 48, 24, 46); x.stroke(); });
-    x.fillStyle = '#fff0f6'; oval(x, 0, 0, 13, 33); x.fillStyle = '#e983b8'; for (const y of [-24, -14, -4]) oval(x, 0, y, 10 - Math.abs(y + 10) * 0.12, 3);
-    x.fillStyle = '#ffd75e'; x.beginPath(); x.moveTo(-9, 9); x.lineTo(-11, 1); x.lineTo(-4, 5); x.lineTo(0, -2); x.lineTo(4, 5); x.lineTo(11, 1); x.lineTo(9, 9); x.fill();
-    eyes(x, 18, 6, 4.6);
-  },
   worm(x, o) {
     both(x, () => { x.fillStyle = '#2c6b3a'; x.beginPath(); x.moveTo(9, -4); x.lineTo(18 + o * 2, 0); x.lineTo(9, 5); x.fill(); });
     x.fillStyle = '#2f8f4a'; oval(x, 0, 0, 13, 13); x.fillStyle = '#9be564'; oval(x, 0, -1, 10, 10); x.fillStyle = '#e8ffc2'; oval(x, -3, -5, 3.6, 2.6);
@@ -168,9 +153,10 @@ const paint = {
 export function prepare(scale) {
   if (scale === S && sprites.ship_dart) return;
   S = scale; sprites = {}; glows = {};
+  prepareLeader(sheet);
   for (const k of Object.keys(paint)) {
     if (k.startsWith('ship_')) { sprites[k] = sheet(44, paint[k]); continue; }
-    const z = { mother: 152, lantern: 112, wormhead: 68 }[k] || 52;
+    const z = { lantern: 112, wormhead: 68 }[k] || 52;
     sprites[k] = [0, 0.33, 0.66, 1].map((o) => sheet(z, (x) => paint[k](x, o)));
     const f = sheet(z, (x) => { paint[k](x, 0.33); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 9999, 9999); });
     sprites[k + '!'] = f;
@@ -289,7 +275,13 @@ export function draw(c, g, fx, bg, calm, demo) {
     if (f.st === 'wait') continue;
     c.globalAlpha = 0.16 + 0.84 * glowOf(g, f);
     const fl = 0.5 + 0.5 * Math.sin(g.t * (f.diving ? 26 : 9) + f.id);
-    stamp(c, glow(COLORS[f.kind]), f.x, f.y, 0, { queen: 1.05, mother: 3.2, lantern: 3.4, wormhead: 1.4 }[f.kind] || 0.8);
+    if (f.kind === 'leader') {
+      const angry = giantLeft(g) < 0.5;
+      drawLeader(c, f, g.t, { angry, charge: g.phase === 'play' && !(f.stun > 0) ? Math.max(0, Math.min(1, 1 - g.giant.shot / 0.55)) : 0, still: calm });
+      if (f.stun > 0) for (let i = 0; i < 5; i++) { const a = g.t * 4 + (i * TAU) / 5; c.fillStyle = '#fff3b8'; oval(c, f.x + Math.cos(a) * 40, f.y + 8 + Math.sin(a) * 11, 2.6, 2.6); }
+      continue;
+    }
+    stamp(c, glow(COLORS[f.kind]), f.x, f.y, 0, { queen: 1.05, lantern: 3.4, wormhead: 1.4 }[f.kind] || 0.8);
     if (f.captive) stamp(c, sprites['ship_' + g.hull], f.x + Math.sin(f.a) * 24, f.y - Math.cos(f.a) * 24, f.a, 0.8);
     stamp(c, f.flash ? sprites[f.kind + '!'] : sprites[f.kind][f.stun > 0 ? 3 : Math.round(fl * 3)], f.x, f.y, f.a + (f.stun > 0 ? Math.sin(g.t * 14 + f.id) * 0.22 : 0));
     if (f.shield > 0) { // a curved plate, cracking as it takes hits

@@ -55,7 +55,7 @@ games. Still to check with real people on a real iPhone; notes from play are wel
 - [x] Beetles with a shield you must hit from the side
 - [x] Mites that split, moths that swap places, mites that dive in a stream
 - [x] Wisps that fade from sight, and embers that burst into sparks
-- [x] A giant every eighth stage: Mother Moth, the Long Worm, the Lantern
+- [x] A giant every eighth stage: the Swarm Leader, the Long Worm, the Lantern
 - [x] Something new in every stage from 1 to 16
 
 ### Step 6: reasons to come back (done, version 0.6)

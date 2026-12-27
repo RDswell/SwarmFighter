@@ -244,7 +244,7 @@ function events(real) {
     if (e.e === 'giantdown') {
       for (let i = 0; i < (calm ? 2 : 7); i++) sparks(e.x + (Math.random() - 0.5) * 70, e.y + (Math.random() - 0.5) * 60, ['#ffd75e', '#ffc2dc', '#fff6cf'][i % 3], 14, 230);
       if (!calm) fx.shake = 1.3;
-      if (real) { fx.slow = 1; say(e.name + ' falls', e.pts.toLocaleString() + ' points', 3); }
+      if (real) { fx.slow = 1; say((e.name.startsWith('The') ? '' : 'The ') + e.name + ' falls', e.pts.toLocaleString() + ' points', 3); }
     }
     if (e.e === 'fizzle') sparks(e.x, e.y, '#ffe9a8', 3, 60);
     if (!real) continue;

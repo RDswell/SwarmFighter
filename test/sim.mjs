@@ -116,7 +116,7 @@ for (let st = 2; st <= 16; st++) assert.ok(NEWS[st], 'news for stage ' + st);
 }
 
 // giants: each can be beaten, with poor or rich weapons, in a sensible time, and cannot be rammed to death
-for (const [stage, name] of [[8, 'mother'], [16, 'wormhead'], [24, 'lantern'], [32, 'mother']]) for (const rich of [0, 2]) {
+for (const [stage, name] of [[8, 'leader'], [16, 'wormhead'], [24, 'lantern'], [32, 'leader']]) for (const rich of [0, 2]) {
   const g = newGame({ stage: stage - 1, H: 780 }); for (let i = 0; i < rich; i++) for (const k of ['side', 'spread', 'missile']) upgrade(g, k);
   g.foes = []; let inp = {}, t0 = 0, tick = 0, gifts = 0;
   for (let i = 0; i < 160 / DT && g.stage <= stage; i++) {
@@ -155,7 +155,7 @@ for (const { id } of SHIPS) {
   const done = {}, r = newRun(), g = { stage: 3, score: 500 }; assert.equal(check(r, done).length, 0);
   note(r, { e: 'twin' }, g); assert.deepEqual(check(r, done).map((q) => q.id), ['rescue']); assert.equal(check(r, done).length, 0);
   note(r, { e: 'lost' }, { stage: 6, score: 0 }); check(r, done); assert.ok(done.stage5 && !done.whole, 'losing a ship spoils that one');
-  const all = {}; const k = newRun(); Object.assign(k, { stage: 17, score: 2e5, rescues: 3, perfect: 1, felled: { mother: true, wormhead: true }, dazzled: 9, maxed: 1, days: 3 }); check(k, all); assert.equal(stars(all), GOALS.length);
+  const all = {}; const k = newRun(); Object.assign(k, { stage: 17, score: 2e5, rescues: 3, perfect: 1, felled: { leader: true, wormhead: true }, dazzled: 9, maxed: 1, days: 3 }); check(k, all); assert.equal(stars(all), GOALS.length);
   assert.ok(SHIPS.every((q, i) => q.stars <= GOALS.length && (!i || q.stars > SHIPS[i - 1].stars)));
 }
 
