@@ -3,17 +3,18 @@
 An arcade swarm shooter for iPhone, inspired by the fixed-screen space shooters of the early 1980s, with its own
 name, creatures, art and sound. It runs in Safari and can be added to the Home Screen.
 
-**Version 0.1.** Step 1 of [PLAN.md](PLAN.md) is done.
+**Version 0.1.1.** Step 1 of [PLAN.md](PLAN.md) is done.
 
 ## How to play
 
-- **Hold and drag anywhere** to fly. The ship fires while your finger is down. Your thumb never has to cover it.
+- **Hold and drag anywhere** to fly in any direction. The ship fires while your finger is down. Your thumb never has to cover it.
+- **Flying higher** makes your shots land sooner, so you fire faster, but leaves less time to dodge.
 - **The swarm** flies in, settles into a shape, then dives. Creatures caught mid-dive are worth double.
 - **Queens** take two hits. Some stop above you and open a beam. If it catches you, you lose that ship.
 - **Get it back:** hit the queen that has it. The ship flies home and joins you, so you have **twin ships** with double fire.
 - **Every fourth stage is a parade.** Nothing shoots. Hit all 40 for 10,000 points.
 - An extra ship arrives at 20,000 points, at 60,000, and every 60,000 after that.
-- On a computer: arrow keys to fly, space to fire, P to pause.
+- On a computer: arrow keys or WASD to fly, space to fire, P to pause.
 
 ## Run it
 

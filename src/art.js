@@ -176,8 +176,8 @@ export function draw(c, g, fx, bg, calm) {
   if (s.up && !(s.inv > 0 && Math.floor(g.t * 12) % 2)) {
     for (const x of s.twin ? [s.x - 13, s.x + 13] : [s.x]) {
       const l = 8 + Math.sin(g.t * 50) * 2.5;
-      c.fillStyle = '#ffd98a'; oval(c, x, g.shipY + 13 + l / 2, 2.6, l); c.fillStyle = '#fff'; oval(c, x, g.shipY + 13 + l / 4, 1.3, l / 2);
-      stamp(c, sprites.ship, x, g.shipY, fx.lean);
+      c.fillStyle = '#ffd98a'; oval(c, x, s.y + 13 + l / 2, 2.6, l); c.fillStyle = '#fff'; oval(c, x, s.y + 13 + l / 4, 1.3, l / 2);
+      stamp(c, sprites.ship, x, s.y, fx.lean);
     }
   }
 
@@ -211,6 +211,6 @@ function beam(c, g, f) {
   c.restore();
   if (f.st === 'snare') {
     const k = Math.min(1, f.beam / 1.6);
-    stamp(c, sprites.ship, f.sx + (f.x - f.sx) * k, g.shipY + (f.y - 24 - g.shipY) * k, k * TAU * 2, 1 - k * 0.2);
+    stamp(c, sprites.ship, f.sx + (f.x - f.sx) * k, f.sy + (f.y - 24 - f.sy) * k, k * TAU * 2, 1 - k * 0.2);
   }
 }

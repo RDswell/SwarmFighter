@@ -1,4 +1,4 @@
-import { W, newGame, step, resize, isParade } from './sim.js';
+import { W, CLIMB, newGame, step, resize, isParade } from './sim.js';
 import { bot } from './bot.js';
 import { prepare, sky, draw, COLORS, SKIES } from './art.js';
 import { sound, wake, hush, play } from './sound.js';
@@ -13,7 +13,7 @@ const store = { // the game was first called Swarmlight; scores saved then still
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let g, mode = 'title', scale = 1, H = 720, top = 60, bottom = 112, bg, bgKey = '';
-let want = W / 2, best = store.get('best', 0), last = 0, left = 0, demoIn = {}, tick = 0;
+let want = W / 2, wantY = 0, best = store.get('best', 0), last = 0, left = 0, demoIn = {}, tick = 0;
 const fx = { bits: [], words: [], shake: 0, lean: 0 };
 sound.on = store.get('sound', true);
 
@@ -51,9 +51,9 @@ const world = () => ({ H, top, bottom, seed: (Math.random() * 1e9) | 0 });
 function demo() { g = newGame({ ...world(), stage: 1 }); g.phase = 'play'; fx.bits = []; fx.words = []; }
 function start() {
   wake();
-  g = newGame(world()); want = g.ship.x; held = null; left = 0;
+  g = newGame(world()); want = g.ship.x; wantY = g.ship.y; held = null; left = 0;
   fx.bits = []; fx.words = [];
-  show('play'); say('Stage 1', 'Drag anywhere to fly'); play({ e: 'start' }); hud();
+  show('play'); say('Stage 1', 'Drag to fly: up, down, left, right'); play({ e: 'start' }); hud();
 }
 function pause() { if (mode === 'play' && g.phase !== 'over') { show('paused'); hush(); } }
 function resume() { wake(); held = null; show('play'); }
@@ -84,20 +84,21 @@ const keys = new Set();
 cv.addEventListener('pointerdown', (e) => {
   if (mode !== 'play') return;
   e.preventDefault(); wake();
-  held = { id: e.pointerId, x: e.clientX }; want = g.ship.x;
+  held = { id: e.pointerId, x: e.clientX, y: e.clientY }; want = g.ship.x; wantY = g.ship.y;
   try { cv.setPointerCapture(e.pointerId); } catch { /* fine */ }
 });
 cv.addEventListener('pointermove', (e) => {
   if (!held || e.pointerId !== held.id) return;
   want = Math.max(14, Math.min(W - 14, want + ((e.clientX - held.x) / scale) * 1.35));
-  held.x = e.clientX;
+  wantY = Math.max(g.shipY - CLIMB, Math.min(g.shipY, wantY + ((e.clientY - held.y) / scale) * 1.35));
+  held.x = e.clientX; held.y = e.clientY;
 });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, (e) => { if (held?.id === e.pointerId) held = null; });
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) cv.addEventListener(n, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' || e.key === 'p') { if (!e.repeat) mode === 'play' ? pause() : mode === 'paused' && resume(); return; }
-  if (mode === 'play' && ['ArrowLeft', 'ArrowRight', 'a', 'd', ' '].includes(e.key)) { keys.add(e.key); e.preventDefault(); }
+  if (mode === 'play' && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's', ' '].includes(e.key)) { keys.add(e.key); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => keys.delete(e.key));
 addEventListener('blur', () => keys.clear());
@@ -141,8 +142,10 @@ function advance(dt) {
     if (mode === 'play' || mode === 'over') {
       const k = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
       if (k) want = g.ship.x + k * 340 * DT; else if (keys.size && !held) want = g.ship.x;
-      if (!g.ship.up) want = W / 2;
-      input = { x: want, fire: !!held || keys.size > 0 };
+      const v = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0);
+      if (v) wantY = g.ship.y + v * 300 * DT; else if (keys.size && !held) wantY = g.ship.y;
+      if (!g.ship.up) { want = W / 2; wantY = g.shipY; }
+      input = { x: want, y: wantY, fire: !!held || keys.size > 0 };
     } else input = tick++ % 8 ? demoIn : (demoIn = bot(g));
     const was = g.stage, x = g.ship.x;
     step(g, DT, input);
@@ -172,7 +175,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-let ft; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(() => { fit(); paintFrame(); }, 60); });
+let ft; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(() => { fit(); wantY = g.ship.y; held = null; paintFrame(); }, 60); });
 fit(); demo(); label(); show('title');
 requestAnimationFrame(frame);
 // tests look in here

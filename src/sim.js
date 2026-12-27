@@ -2,6 +2,7 @@
 // tests and the title screen's demo player run exactly what you play.
 export const W = 360;
 export const SHOT_SPEED = 640;
+export const CLIMB = 150; // how far above its resting line the ship can fly
 const KINDS = {
   mite: { hp: 1, r: 12, score: 50, dive: 235 },
   moth: { hp: 1, r: 13, score: 80, dive: 215 },
@@ -92,7 +93,7 @@ export const isParade = (stage) => stage % 4 === 0;
 export function newGame({ H = 720, top = 60, bottom = 112, seed = 1, stage = 1 } = {}) {
   const g = {
     H, top, bottom, shipY: H - bottom, seed, t: 0, stage: stage - 1, score: 0, lives: 3, nextLife: 20000,
-    ship: { x: W / 2, up: true, twin: false, inv: 0, back: 0, cool: 0 },
+    ship: { x: W / 2, y: H - bottom, up: true, twin: false, inv: 0, back: 0, cool: 0 },
     foes: [], shots: [], bolts: [], freed: null, ev: [], phase: 'intro', pt: 0,
     fired: 0, hits: 0, paradeHits: 0, id: 0, diveT: 0, settle: 0,
   };
@@ -101,7 +102,8 @@ export function newGame({ H = 720, top = 60, bottom = 112, seed = 1, stage = 1 }
   return g;
 }
 export function resize(g, H, top, bottom) {
-  g.H = H; g.top = top; g.bottom = bottom; g.shipY = H - bottom;
+  const above = g.shipY - g.ship.y;
+  g.H = H; g.top = top; g.bottom = bottom; g.shipY = H - bottom; g.ship.y = g.shipY - above;
 }
 const makeFoe = (g, kind) => ({
   id: ++g.id, kind, hp: KINDS[kind].hp, r: KINDS[kind].r, x: -60, y: -60, a: 0, st: 'wait', wait: 0,
@@ -169,9 +171,9 @@ const heading = (vx, vy) => Math.atan2(-vx, vy);
 
 function shoot(g, f) {
   const max = Math.min(9, 3 + Math.floor(g.stage / 2));
-  if (g.bolts.length >= max || f.y > g.shipY - 110 || f.y < 0 || !g.ship.up) return;
+  if (g.bolts.length >= max || f.y > g.ship.y - 110 || f.y < 0 || !g.ship.up) return;
   const v = Math.min(300, 175 + g.stage * 9);
-  g.bolts.push({ x: f.x, y: f.y + 8, vx: clamp(((g.ship.x - f.x) / (g.shipY - f.y)) * v * 0.7, -75, 75), vy: v });
+  g.bolts.push({ x: f.x, y: f.y + 8, vx: clamp(((g.ship.x - f.x) / (g.ship.y - f.y)) * v * 0.7, -75, 75), vy: v });
   emit(g, 'bolt', { x: f.x });
 }
 
@@ -225,7 +227,7 @@ function killFoe(g, f, i) {
 }
 function hurtShip(g, x) {
   const s = g.ship;
-  emit(g, 'crash', { x, y: g.shipY });
+  emit(g, 'crash', { x, y: s.y });
   if (s.twin) {
     s.x += x < s.x ? 13 : -13; s.twin = false; s.inv = 1.5;
     return;
@@ -236,7 +238,7 @@ function loseShip(g) {
   g.ship.up = false; g.ship.back = 1.9; g.lives--;
 }
 
-// ---------- one tick. input: { x: where the ship should go, fire: true/false } ----------
+// ---------- one tick. input: { x, y: where the ship should go, fire: true/false } ----------
 export function step(g, dt, input) {
   g.t += dt; g.pt += dt;
   const s = g.ship;
@@ -249,24 +251,25 @@ export function step(g, dt, input) {
     const edge = s.twin ? 28 : 16, to = clamp(input.x ?? s.x, edge, W - edge);
     s.vx = clamp(to - s.x, -480 * dt, 480 * dt);
     s.x = clamp(s.x + s.vx, edge, W - edge);
+    s.y = clamp(s.y + clamp((input.y ?? s.y) - s.y, -420 * dt, 420 * dt), g.shipY - CLIMB, g.shipY);
     s.inv = Math.max(0, s.inv - dt);
     s.cool -= dt;
     const n = guns(g).length;
     if (input.fire && s.cool <= 0 && g.phase !== 'intro' && g.shots.length <= 3 * n - n) {
-      for (const x of guns(g)) g.shots.push({ x, y: g.shipY - 16 });
+      for (const x of guns(g)) g.shots.push({ x, y: s.y - 16 });
       g.fired += n; s.cool = 0.19; emit(g, 'shot', { x: s.x });
     }
   } else if ((s.back -= dt) <= 0) {
     const calm = !g.foes.some((f) => f.diving || f.st === 'snare') || s.back < -4;
     if (g.lives <= 0) { g.phase = 'over'; g.pt = 0; emit(g, 'over'); }
-    else if (calm) { Object.assign(s, { up: true, x: W / 2, inv: 2.2 }); g.bolts = []; emit(g, 'ready'); }
+    else if (calm) { Object.assign(s, { up: true, x: W / 2, y: g.shipY, inv: 2.2 }); g.bolts = []; emit(g, 'ready'); }
   }
 
   // a rescued ship floats back to join you
   if (g.freed) {
     const r = g.freed;
     if (s.up && g.phase !== 'intro') {
-      const dx = s.x + 26 - r.x, dy = g.shipY - r.y, d = Math.hypot(dx, dy), m = 230 * dt;
+      const dx = s.x + 26 - r.x, dy = s.y - r.y, d = Math.hypot(dx, dy), m = 230 * dt;
       r.a += dt * 6 * Math.min(1, d / 120);
       if (d <= m + 2) { s.twin = true; s.x = clamp(s.x + 13, 28, W - 28); s.inv = Math.max(s.inv, 1); g.freed = null; emit(g, 'twin'); }
       else { r.x += (dx / d) * m; r.y += (dy / d) * m; }
@@ -341,8 +344,9 @@ function moveFoes(g, dt) {
       turnTo(f, 0, Math.min(1, dt * 8));
       f.x += clamp(s.x - f.x, -16 * dt, 16 * dt);
       const open = f.beam > 0.6 && f.beam < 3.2;
-      if (open && s.up && !s.inv && !s.twin && g.phase === 'play' && Math.abs(s.x - f.x) < 30) {
-        f.st = 'snare'; f.beam = 0; f.sx = s.x;
+      if (open && s.up && !s.inv && !s.twin && g.phase === 'play' && s.y > f.y + 20
+        && Math.abs(s.x - f.x) < 8 + (22 * (s.y - f.y)) / (g.shipY - f.y)) {
+        f.st = 'snare'; f.beam = 0; f.sx = s.x; f.sy = s.y;
         loseShip(g); s.back = 3; emit(g, 'snared');
       } else if (f.beam > 3.8) dive(g, f);
     } else if (f.st === 'snare') {
@@ -372,9 +376,9 @@ function collide(g) {
   const s = g.ship;
   if (!s.up || s.inv > 0 || isParade(g.stage)) return;
   for (const x of guns(g)) {
-    const bi = g.bolts.findIndex((b) => Math.hypot(b.x - x, b.y - g.shipY) < 11);
+    const bi = g.bolts.findIndex((b) => Math.hypot(b.x - x, b.y - s.y) < 11);
     if (bi >= 0) { g.bolts.splice(bi, 1); hurtShip(g, x); return; }
-    const fi = g.foes.findIndex((f) => f.st !== 'wait' && f.st !== 'snare' && Math.hypot(f.x - x, f.y - g.shipY) < f.r + 7);
+    const fi = g.foes.findIndex((f) => f.st !== 'wait' && f.st !== 'snare' && Math.hypot(f.x - x, f.y - s.y) < f.r + 7);
     if (fi >= 0) { killFoe(g, g.foes[fi], fi); hurtShip(g, x); return; }
   }
 }

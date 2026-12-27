@@ -14,9 +14,10 @@
 
 Each step ends with something you can play. Play it, say what felt good or bad, and the next step adjusts.
 
-### Step 1: the core game (done, version 0.1)
+### Step 1: the core game (done, version 0.1.1)
 
 - [x] One-thumb flying with automatic fire
+- [x] Flying up and down as well as sideways
 - [x] Mites, moths and queens that fly in, form up and dive
 - [x] Five swarm shapes and four skies
 - [x] Queen's beam, rescue, twin ships

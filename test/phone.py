@@ -23,13 +23,14 @@ with sync_playwright() as p:
         page.tap('#play')
         assert page.evaluate("swarmfighter.mode") == 'play'
         cdp = ctx.new_cdp_session(page)
-        touch = lambda t, x=0: cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x, 'y': h - 40}]})
+        touch = lambda t, x=0, dy=0: cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x, 'y': h - 40 - dy}]})
         page.wait_for_timeout(1900)
         x0 = page.evaluate("swarmfighter.g.ship.x")
         touch('touchStart', w / 2)
-        for i in range(8): touch('touchMove', w / 2 + i * 8)
+        for i in range(8): touch('touchMove', w / 2 + i * 8, i * 9)
         page.wait_for_timeout(400)
-        x1, fired = page.evaluate("[swarmfighter.g.ship.x, swarmfighter.g.fired]")
+        x1, fired, up = page.evaluate("[swarmfighter.g.ship.x, swarmfighter.g.fired, swarmfighter.g.shipY - swarmfighter.g.ship.y]")
+        assert up > 40, up
         assert x1 > x0 + 40, (x0, x1); assert fired > 0
         touch('touchEnd')
         page.evaluate(SETTLE); page.wait_for_timeout(60); shot('swarm')

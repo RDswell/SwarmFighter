@@ -1,6 +1,6 @@
 // node test/sim.mjs  - checks the rules, then lets the demo player play whole games.
 import assert from 'node:assert/strict';
-import { newGame, step, dive, formation, isParade, W } from '../src/sim.js';
+import { newGame, step, dive, formation, isParade, W, CLIMB } from '../src/sim.js';
 import { bot } from '../src/bot.js';
 
 const DT = 1 / 120;
@@ -43,6 +43,18 @@ for (const H of [560, 640, 780]) {
   assert.ok(!g.ship.twin && g.ship.up && g.lives === 2, 'a hit costs the twin, not a life');
 }
 
+// up and down: the ship climbs, stops at its limits, and is hit where it really is
+{
+  const g = newGame(); settle(g); const go = (y) => { for (let i = 0; i < 1 / DT; i++) { g.diveT = 9; step(g, DT, { y }); } };
+  go(0); assert.equal(g.ship.y, g.shipY - CLIMB, 'top limit');
+  assert.ok(Math.max(...g.foes.map((f) => f.y)) < g.ship.y - 20, 'never flies into the resting swarm');
+  g.bolts = [{ x: g.ship.x, y: g.shipY, vx: 0, vy: 1 }]; step(g, DT, {}); assert.ok(g.ship.up, 'a shot below misses');
+  g.bolts = [{ x: g.ship.x, y: g.ship.y, vx: 0, vy: 1 }]; step(g, DT, {}); assert.ok(!g.ship.up, 'a shot on it hits');
+  for (let i = 0; i < 6 / DT && !g.ship.up; i++) { g.diveT = 9; step(g, DT, {}); }
+  assert.equal(g.ship.y, g.shipY, 'a new ship starts at the bottom');
+  go(9999); assert.equal(g.ship.y, g.shipY, 'bottom limit');
+}
+
 // doing nothing loses
 { const g = newGame(); run(g, 240); assert.equal(g.phase, 'over', 'idle player loses'); }
 
@@ -55,7 +67,7 @@ for (let seed = 1; seed <= 24; seed++) {
   const g = newGame({ seed, H: seed % 2 ? 640 : 780 });
   let twin = 0, tick = 0, inp = {}, slow = 0, was = 1, since = 0;
   while (g.phase !== 'over' && g.t < 1500) {
-    if (tick++ % 8 === 0) inp = bot(g);
+    if (tick++ % 8 === 0) { inp = bot(g); if (seed % 3 === 0) inp.y = g.shipY - CLIMB * (0.5 + 0.5 * Math.sin(g.t)); }
     step(g, DT, inp);
     if (g.ev.some((e) => e.e === 'twin')) twin++;
     g.ev.length = 0;
