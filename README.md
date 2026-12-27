@@ -3,7 +3,7 @@
 An arcade swarm shooter for iPhone, inspired by the fixed-screen space shooters of the early 1980s, with its own
 name, creatures, art and sound. It runs in Safari and can be added to the Home Screen.
 
-**Version 0.5.** Steps 1 to 5 of [PLAN.md](PLAN.md) are done.
+**Version 0.6.** Steps 1 to 6 of [PLAN.md](PLAN.md) are done.
 
 ## How to play
 
@@ -23,6 +23,16 @@ name, creatures, art and sound. It runs in Safari and can be added to the Home S
 - On a computer: arrow keys or WASD to fly, space to fire, F for the Flare, P to pause.
 
 **Settings,** on the title and pause screens: drag speed, pause button on the left or right, music and sound.
+
+## Daily swarm, goals and ships
+
+- **Daily swarm:** one try a day at a swarm that is the same for everyone on that date, with a set ship and a twist. After that
+  you can practise it, but practice scores do not count. It is made from the date, so there is no server.
+- **Goals:** twelve of them, each worth a star. They count in every kind of game.
+- **Ships:** Fork (2 stars) has two guns side by side, Lance (5) fires heavy bolts that punch through, and Ripple (8) weaves its shots.
+- **Score picture:** make one from the last screen, then share it or touch and hold to save it.
+
+Scores, goals and settings are kept on your phone, in the browser. Clearing Safari's website data erases them.
 
 ## The swarm
 
@@ -68,6 +78,9 @@ Then open http://localhost:8000. There is nothing to install or build.
 | File | What it does |
 |---|---|
 | `src/sim.js` | All the rules, with no drawing. Swarm shapes, flight paths and difficulty live here |
+| `src/daily.js` | The swarm of the day and its twists |
+| `src/goals.js` | Goals, stars and ships |
+| `src/card.js` | The score picture |
 | `src/bot.js` | The demo player, used on the title screen and by the tests |
 | `src/art.js` | Every creature and sky, drawn with code |
 | `src/sound.js` | Every sound and the music, made with code |

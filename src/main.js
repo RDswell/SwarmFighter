@@ -1,6 +1,9 @@
 import { W, CLIMB, UPGRADES, LAMP, lampFull, NEWS, isGiant, giantOf, giantLeft, newGame, step, resize, isParade } from './sim.js';
 import { bot } from './bot.js';
-import { prepare, sky, draw, COLORS, SKIES } from './art.js';
+import { newRun, note, check, stars, GOALS, SHIPS } from './goals.js';
+import { dailyFor, dateKey, dateName } from './daily.js';
+import { scoreCard } from './card.js';
+import { prepare, sky, draw, icon, COLORS, SKIES } from './art.js';
 import { sound, wake, hush, play, music } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +21,12 @@ const fx = { bits: [], words: [], shake: 0, lean: 0, slow: 0, left: false };
 const DRAG = { slow: 1, normal: 1.35, fast: 1.8 };
 let drag = store.get('drag', 'normal'), hand = store.get('hand', 'right'), back = 'title';
 if (!DRAG[drag]) drag = 'normal';
+// what this game is: 'normal', 'daily' (the day's one try) or 'practice' (today's swarm again, for fun)
+let kind = 'normal', run = newRun(), won = [];
+const done = store.get('goals', {});
+let hull = store.get('ship', 'dart'), daily = store.get('daily', {}), days = store.get('days', []);
+const unlocked = (q) => stars(done) >= q.stars;
+if (!SHIPS.some((q) => q.id === hull && unlocked(q))) hull = 'dart';
 sound.on = store.get('sound', true); sound.music = store.get('music', true);
 
 // ---------- fit the screen, clear of the notch and the home bar ----------
@@ -42,36 +51,103 @@ function backdrop() {
 }
 
 // ---------- screens ----------
+const SUBS = ['settings', 'ships', 'goals'];
 function show(m) {
   mode = m;
   document.body.dataset.mode = m;
-  for (const id of ['title', 'paused', 'over', 'settings']) $(id).hidden = id !== m;
+  for (const id of ['title', 'paused', 'over', 'card', ...SUBS]) $(id).hidden = id !== m;
   $('hud').hidden = onTitle();
-  $('best').textContent = best.toLocaleString();
-  if (m !== 'play') $('say').hidden = true;
+  if (m === 'title') titleText();
+  if (m === 'ships') shipList();
+  if (m === 'goals') goalList();
+  if (m !== 'play') $('say').hidden = $('toast').hidden = true;
 }
-const onTitle = () => mode === 'title' || (mode === 'settings' && back === 'title');
-const frozen = () => mode === 'paused' || (mode === 'settings' && back === 'paused');
+const onTitle = () => mode === 'title' || (SUBS.includes(mode) && back === 'title');
+const frozen = () => mode === 'paused' || (SUBS.includes(mode) && back === 'paused');
+const played = () => daily.date === dateKey();
+function titleText() {
+  $('best').textContent = best.toLocaleString(); $('starCount').textContent = stars(done) + '/' + GOALS.length;
+  const day = dailyFor(dateKey());
+  $('daily1').textContent = played() ? 'Today: ' + daily.score.toLocaleString() : 'Daily swarm';
+  $('daily2').textContent = played() ? 'Practise it. New swarm tomorrow' : day.name + '. One try';
+}
+function shipList() {
+  const have = stars(done);
+  $('shipRows').replaceChildren(...SHIPS.map((q) => {
+    const b = document.createElement('button'), pic = document.createElement('canvas'), t = document.createElement('span'), n = document.createElement('b'), a = document.createElement('small');
+    pic.width = pic.height = 132; const x = pic.getContext('2d'); x.scale(3, 3); icon(x, 'ship_' + q.id, 22, 22);
+    n.textContent = q.name; a.textContent = unlocked(q) ? q.about : `Earn ${q.stars - have} more star${q.stars - have === 1 ? '' : 's'}`;
+    t.append(n, a); b.append(pic, t); b.className = 'ship'; b.value = q.id; b.disabled = !unlocked(q); b.setAttribute('aria-pressed', q.id === hull);
+    b.onclick = () => { hull = q.id; store.set('ship', hull); shipList(); };
+    return b;
+  }));
+}
+function goalList() {
+  $('goalRows').replaceChildren(...GOALS.map((q) => { const li = document.createElement('li'); li.textContent = q.name; if (done[q.id]) { li.className = 'done'; li.setAttribute('aria-label', q.name + ', done'); } return li; }));
+  const next = SHIPS.find((q) => !unlocked(q));
+  $('goalNote').textContent = `${stars(done)} of ${GOALS.length} stars. ` + (next ? `${next.name} unlocks at ${next.stars}.` : 'Every ship is yours.');
+}
 const world = () => ({ H, top, bottom, seed: (Math.random() * 1e9) | 0 });
-function demo() { g = newGame({ ...world(), stage: 1 }); g.phase = 'play'; fx.bits = []; fx.words = []; }
-function start() {
+function demo() { g = newGame({ ...world(), stage: 1, hull }); g.phase = 'play'; fx.bits = []; fx.words = []; }
+function start(what = 'normal') {
   wake();
-  g = newGame(world()); want = g.ship.x; wantY = g.ship.y; held = null; flare = false; left = 0; fx.slow = 0;
-  fx.bits = []; fx.words = [];
-  show('play'); say('Stage 1', 'Drag to fly: up, down, left, right'); play({ e: 'start' }); hud();
+  kind = what; run = newRun(); won = [];
+  const day = kind === 'normal' ? null : dailyFor(kind === 'practice' ? daily.date : dateKey());
+  g = newGame({ ...world(), hull, day });
+  if (kind === 'daily') {
+    daily = { date: day.date, score: 0 }; store.set('daily', daily);
+    if (!days.includes(day.date)) store.set('days', (days = [...days, day.date].slice(-60)));
+  }
+  run.days = days.length;
+  want = g.ship.x; wantY = g.ship.y; held = null; flare = false; left = 0; fx.slow = 0;
+  fx.bits = []; fx.words = []; toasts.length = 0; toastT = 0;
+  show('play'); day ? say(day.name, day.note, 2.8) : say('Stage 1', 'Drag to fly: up, down, left, right'); play({ e: 'start' }); hud();
 }
+// the day's score is kept as you go, so closing the app never loses it
+function keepDaily() { if (kind === 'daily' && g.score > daily.score) { daily.score = g.score; store.set('daily', daily); } }
 function pause() { if (mode === 'play' && g.phase !== 'over') { show('paused'); hush(); } }
 function resume() { wake(); held = null; flare = false; show('play'); }
-function finish() {
-  const record = g.score > best && g.score > 0;
+let result = null;
+function finish(quit = false) {
+  keepDaily();
+  const record = kind === 'normal' && g.score > best;
   if (record) store.set('best', (best = g.score));
+  $('overTitle').textContent = quit ? 'Game ended' : 'The swarm got through';
   $('final').textContent = g.score.toLocaleString();
-  $('record').textContent = record ? 'A new best!' : 'Best ' + best.toLocaleString();
-  $('tally').textContent = `Reached stage ${g.stage}. ${g.fired ? Math.round((100 * g.hits) / g.fired) : 0}% of your shots hit.`;
+  $('record').textContent = record ? 'A new best!' : kind === 'normal' ? 'Best ' + best.toLocaleString() : kind === 'daily' ? 'Daily swarm, ' + dateName(g.day.date) : 'Practice. Your score for the day: ' + daily.score.toLocaleString();
+  $('tally').textContent = `Reached stage ${g.stage}. ${g.fired ? Math.min(100, Math.round((100 * g.hits) / g.fired)) : 0}% of your shots hit.`;
+  $('won').textContent = won.join('. '); $('won').hidden = !won.length;
+  $('again').textContent = kind === 'normal' ? 'Play again' : 'Practise this swarm';
+  result = { score: g.score, stage: g.stage, hull: g.hull, record, line: g.day ? `${g.day.name}. ${kind === 'practice' ? 'Practice' : 'Daily swarm'}, ${dateName(g.day.date)}` : dateName(dateKey()) };
   show('over');
+}
+async function showCard() {
+  const btn = $('makeCard'); btn.disabled = true;
+  try {
+    const card = await scoreCard(result, () => { prepare((cv.width / W)); });
+    $('cardPic').src = card.url;
+    let can = false; try { can = !!card.file && !!navigator.canShare?.({ files: [card.file] }); } catch { /* not here */ }
+    $('share').hidden = !can;
+    $('share').onclick = () => navigator.share({ files: [card.file], text: `${result.score.toLocaleString()} points in SwarmFighter` }).catch(() => {});
+    show('card');
+  } finally { btn.disabled = false; }
 }
 let sayT = 0;
 function say(a, b = '', secs = 1.8) { $('say1').textContent = a; $('say2').textContent = b; $('say').hidden = false; sayT = secs; }
+// goals reached during play slide in under the score, one at a time
+const toasts = []; let toastT = 0;
+function goals() {
+  for (const q of check(run, done)) {
+    store.set('goals', done);
+    const ship = SHIPS.find((w) => w.stars === stars(done));
+    toasts.push('★ ' + q.name); won.push('★ ' + q.name);
+    if (ship) { toasts.push('New ship: ' + ship.name); won.push('New ship: ' + ship.name); }
+  }
+}
+function toast(dt) {
+  if (toastT > 0) { if ((toastT -= dt) <= 0) $('toast').hidden = true; }
+  else if (toasts.length) { $('toast').textContent = toasts.shift(); $('toast').hidden = false; toastT = 2.4; play({ e: 'goal' }); }
+}
 const shown = {};
 function put(id, v) { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }
 function hud() {
@@ -108,17 +184,20 @@ $('lamp').addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode 
 $('lamp').addEventListener('click', (e) => { if (!e.detail && mode === 'play') flare = true; }); // keyboards and VoiceOver
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, (e) => { if (held?.id === e.pointerId) held = null; });
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) cv.addEventListener(n, (e) => e.preventDefault(), { passive: false });
-document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => { if (e.target.id !== 'cardPic') e.preventDefault(); });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' || e.key === 'p') { if (!e.repeat) mode === 'play' ? pause() : mode === 'paused' ? resume() : mode === 'settings' && show(back); return; }
+  if (e.key === 'Escape' || e.key === 'p') { if (!e.repeat) mode === 'play' ? pause() : mode === 'paused' ? resume() : SUBS.includes(mode) ? show(back) : mode === 'card' && show('over'); return; }
   if (mode === 'play' && (e.key === 'f' || e.key === 'Shift')) { flare = true; return; }
   if (mode === 'play' && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's', ' '].includes(e.key)) { keys.add(e.key); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => keys.delete(e.key));
 addEventListener('blur', () => keys.clear());
 
-$('play').onclick = start; $('again').onclick = start; $('resume').onclick = resume; $('pause').onclick = pause;
-$('quit').onclick = $('home').onclick = () => { if (g.score > best) store.set('best', (best = g.score)); demo(); show('title'); };
+$('play').onclick = () => start(); $('again').onclick = () => start(kind === 'normal' ? 'normal' : 'practice');
+$('daily').onclick = () => start(played() ? 'practice' : 'daily');
+$('makeCard').onclick = showCard; $('cardBack').onclick = () => show('over'); $('resume').onclick = resume; $('pause').onclick = pause;
+$('quit').onclick = () => { g.phase = 'over'; g.pt = 0; finish(true); };
+$('home').onclick = () => { demo(); show('title'); };
 // ---------- settings: each choice saves itself ----------
 const choices = {
   drag: [() => drag, (v) => (drag = v)],
@@ -134,9 +213,9 @@ document.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => {
   const k = b.dataset.set; choices[k][1](b.value);
   store.set(k, k === 'music' ? sound.music : k === 'sound' ? sound.on : b.value); label();
 }));
-document.querySelectorAll('.settings').forEach((b) => (b.onclick = () => { back = mode; show('settings'); }));
-$('done').onclick = () => show(back);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); hush(); } });
+document.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => { back = mode; show(b.dataset.open); }));
+document.querySelectorAll('.done').forEach((b) => (b.onclick = () => { if (mode === 'ships') g.hull = onTitle() ? hull : g.hull; show(back); }));
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') keepDaily(); pause(); hush(); } });
 
 // ---------- sparks and words ----------
 function sparks(x, y, col, n, speed) {
@@ -169,6 +248,7 @@ function events(real) {
     }
     if (e.e === 'fizzle') sparks(e.x, e.y, '#ffe9a8', 3, 60);
     if (!real) continue;
+    note(run, e, g);
     if (e.e === 'lamp') {
       if (lit < 2) say('Lamp full', 'Tap with a second finger to flare. Or hold it: points x1.5', 3.4);
       else fx.words.push({ x: Math.max(80, Math.min(W - 80, g.ship.x)), y: g.ship.y - 34, text: 'Lamp full', life: 1.3 });
@@ -186,6 +266,7 @@ function events(real) {
 }
 
 // ---------- the clock ----------
+let kept = 0;
 function advance(dt) {
   left = Math.min(left + dt, 0.1);
   while (left >= DT) {
@@ -201,12 +282,13 @@ function advance(dt) {
       flare = false;
     } else input = tick++ % 8 ? demoIn : (demoIn = bot(g));
     const was = g.stage, x = g.ship.x;
+    if (was !== kept) { kept = was; if (mode === 'play') keepDaily(); }
     step(g, DT, input);
     fx.lean += (Math.max(-0.3, Math.min(0.3, (g.ship.x - x) * 0.13)) - fx.lean) * 0.08;
     if (mode === 'play') {
       if (g.stage !== was) say(isGiant(g.stage) ? giantOf(g.stage)[1] : isParade(g.stage) ? 'Parade' : 'Stage ' + g.stage, NEWS[g.stage] || (isParade(g.stage) ? 'Hit all 40!' : ''), NEWS[g.stage] ? 2.8 : 1.8);
-      events(true);
-      if (g.phase === 'over' && g.pt > 0.9) finish();
+      events(true); run.stage = Math.max(run.stage, g.stage); run.score = g.score;
+      if (g.phase === 'over' && g.pt > 0.9) { goals(); finish(); }
     } else { events(false); if (onTitle() && g.phase === 'over') demo(); }
   }
   for (const p of fx.bits) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2.5; p.vy *= 1 - dt * 2.5; p.a += dt * 5; }
@@ -234,7 +316,7 @@ function frame(now) {
   if (!frozen()) {
     // a rescue plays out in slow motion, then eases back to full speed
     fx.slow = Math.max(0, fx.slow - dt);
-    advance(dt * (1 - 0.75 * Math.min(1, fx.slow * 3))); paintFrame(); if (mode === 'play') hud();
+    advance(dt * (1 - 0.75 * Math.min(1, fx.slow * 3))); paintFrame(); if (mode === 'play') { goals(); toast(dt); hud(); }
   }
   const parade = isParade(g.stage);
   music(mode === 'play' && g.phase !== 'over' ? (parade ? 'parade' : g.giant ? 'giant' : 'swarm') : '', energy());
@@ -245,6 +327,6 @@ let ft; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(() 
 fit(); demo(); label(); show('title');
 requestAnimationFrame(frame);
 // tests look in here
-window.swarmfighter = { get g() { return g; }, get mode() { return mode; }, get want() { return want; }, get fx() { return fx; }, energy, set game(v) { g = v; }, newGame, advance, paintFrame };
+window.swarmfighter = { get g() { return g; }, get mode() { return mode; }, get want() { return want; }, get fx() { return fx; }, energy, set game(v) { g = v; }, newGame, advance, paintFrame, get run() { return run; }, get kind() { return kind; } };
 
 if ('serviceWorker' in navigator && self === self.top && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});

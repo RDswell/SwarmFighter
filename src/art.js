@@ -129,7 +129,32 @@ const paint = {
     eyes(x, 2, 10, 5.4); x.fillStyle = '#5a1a0c'; x.beginPath(); x.moveTo(-10, 13); x.quadraticCurveTo(0, 24 + o * 3, 10, 13); x.quadraticCurveTo(0, 17, -10, 13); x.fill();
   },
   orb(x, o) { x.fillStyle = '#7a4a12'; oval(x, 0, 0, 13, 13); x.fillStyle = '#ffb84a'; oval(x, 0, 0, 10, 10); x.fillStyle = '#fff3b8'; oval(x, 0, 0, 5 + o * 2, 5 + o * 2); },
-  ship(x) { // faces up
+  ship_fork(x) {
+    both(x, () => {
+      x.fillStyle = '#5a2b8f'; x.beginPath(); x.moveTo(2, 0); x.lineTo(15, 6); x.lineTo(14, 12); x.lineTo(2, 10); x.fill();
+      x.fillStyle = '#f6fff4'; x.beginPath(); x.moveTo(6, -17); x.quadraticCurveTo(9.5, -8, 9, 9); x.lineTo(3.2, 9); x.quadraticCurveTo(2.6, -8, 6, -17); x.fill();
+      x.fillStyle = '#b678ff'; x.fillRect(4.6, -3, 2.8, 8); x.fillStyle = '#ffd75e'; oval(x, 14, 8, 2, 3.4);
+    });
+    x.fillStyle = '#d8ccf0'; oval(x, 0, 4, 4, 8); x.fillStyle = '#3b1766'; oval(x, 0, 1, 2.4, 3.6); x.fillStyle = '#d9b8ff'; oval(x, -0.6, 0, 1, 1.8);
+  },
+  ship_lance(x) {
+    both(x, () => {
+      x.fillStyle = '#a02c43'; x.beginPath(); x.moveTo(3, 0); x.lineTo(11, 12); x.lineTo(7, 14); x.lineTo(2, 9); x.fill();
+      x.fillStyle = '#ffd75e'; x.beginPath(); x.moveTo(4, 5); x.lineTo(15, 2); x.lineTo(11, 8); x.lineTo(4, 9); x.fill();
+    });
+    x.fillStyle = '#ffe9d2'; x.beginPath(); x.moveTo(0, -21); x.lineTo(4.6, -5); x.lineTo(4.4, 12); x.lineTo(-4.4, 12); x.lineTo(-4.6, -5); x.fill();
+    x.fillStyle = '#ff7a5c'; x.beginPath(); x.moveTo(0, -21); x.lineTo(2.6, -12); x.lineTo(-2.6, -12); x.fill(); x.fillRect(-4.5, 7, 9, 2.6);
+    x.fillStyle = '#5a1420'; oval(x, 0, -1, 2.4, 4.6); x.fillStyle = '#ffc2b0'; oval(x, -0.6, -2.4, 1, 2.2);
+  },
+  ship_ripple(x) {
+    both(x, () => {
+      x.fillStyle = '#1f6b45'; x.beginPath(); x.moveTo(2, -6); x.bezierCurveTo(18, -10, 19, 6, 9, 13); x.bezierCurveTo(12, 5, 8, 2, 2, 6); x.fill();
+      x.fillStyle = '#9be564'; x.beginPath(); x.moveTo(3, -4); x.bezierCurveTo(14, -7, 15, 3, 10, 8); x.bezierCurveTo(11, 1, 8, -1, 3, 2); x.fill();
+    });
+    x.fillStyle = '#f6fff4'; x.beginPath(); x.moveTo(0, -15); x.bezierCurveTo(9, -8, 7, 6, 0, 13); x.bezierCurveTo(-7, 6, -9, -8, 0, -15); x.fill();
+    x.fillStyle = '#14513a'; oval(x, 0, -3, 3, 4.6); x.fillStyle = '#c9ffb0'; oval(x, -0.8, -4.4, 1.2, 2.2);
+  },
+  ship_dart(x) { // faces up
     both(x, () => {
       x.fillStyle = '#1b8f9c'; x.beginPath(); x.moveTo(3, -2); x.lineTo(14, 9); x.lineTo(13, 13); x.lineTo(3, 9); x.fill();
       x.fillStyle = '#ff7a5c'; x.beginPath(); x.moveTo(10.5, 5.5); x.lineTo(14, 9); x.lineTo(13, 13); x.lineTo(9.5, 11.6); x.fill();
@@ -141,16 +166,15 @@ const paint = {
   },
 };
 export function prepare(scale) {
-  if (scale === S && sprites.ship) return;
+  if (scale === S && sprites.ship_dart) return;
   S = scale; sprites = {}; glows = {};
   for (const k of Object.keys(paint)) {
-    if (k === 'ship') continue;
+    if (k.startsWith('ship_')) { sprites[k] = sheet(44, paint[k]); continue; }
     const z = { mother: 152, lantern: 112, wormhead: 68 }[k] || 52;
     sprites[k] = [0, 0.33, 0.66, 1].map((o) => sheet(z, (x) => paint[k](x, o)));
     const f = sheet(z, (x) => { paint[k](x, 0.33); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 9999, 9999); });
     sprites[k + '!'] = f;
   }
-  sprites.ship = sheet(44, (x) => paint.ship(x));
 }
 function glow(col) {
   return glows[col] ||= sheet(64, (x) => {
@@ -266,7 +290,7 @@ export function draw(c, g, fx, bg, calm, demo) {
     c.globalAlpha = 0.16 + 0.84 * glowOf(g, f);
     const fl = 0.5 + 0.5 * Math.sin(g.t * (f.diving ? 26 : 9) + f.id);
     stamp(c, glow(COLORS[f.kind]), f.x, f.y, 0, { queen: 1.05, mother: 3.2, lantern: 3.4, wormhead: 1.4 }[f.kind] || 0.8);
-    if (f.captive) stamp(c, sprites.ship, f.x + Math.sin(f.a) * 24, f.y - Math.cos(f.a) * 24, f.a, 0.8);
+    if (f.captive) stamp(c, sprites['ship_' + g.hull], f.x + Math.sin(f.a) * 24, f.y - Math.cos(f.a) * 24, f.a, 0.8);
     stamp(c, f.flash ? sprites[f.kind + '!'] : sprites[f.kind][f.stun > 0 ? 3 : Math.round(fl * 3)], f.x, f.y, f.a + (f.stun > 0 ? Math.sin(g.t * 14 + f.id) * 0.22 : 0));
     if (f.shield > 0) { // a curved plate, cracking as it takes hits
       c.save(); c.translate(f.x, f.y); c.rotate(f.a); c.globalAlpha = f.stun > 0 ? 0.25 : 1;
@@ -288,7 +312,7 @@ export function draw(c, g, fx, bg, calm, demo) {
       c.fillStyle = '#fff'; c.fillRect(b.x - w * 0.35, b.y - 14, w * 0.7, 42);
       continue;
     }
-    const turn = b.vx ? Math.atan2(b.vx, -b.vy) : 0, k = b.small ? 0.8 : 1;
+    const turn = b.vx ? Math.atan2(b.vx, -b.vy) : 0, k = b.small ? 0.8 : b.dmg ? 1.9 : 1;
     if (turn) { c.save(); c.translate(b.x, b.y); c.rotate(turn); c.translate(-b.x, -b.y); }
     c.fillStyle = b.vx ? '#ffe08a66' : '#8ff5ec66'; c.fillRect(b.x - 2.6 * k, b.y - 8, 5.2 * k, 18 * k);
     c.fillStyle = b.vx ? '#fff8dc' : '#f2fffb'; c.fillRect(b.x - 1.2 * k, b.y - 8, 2.4 * k, 13 * k);
@@ -310,7 +334,7 @@ export function draw(c, g, fx, bg, calm, demo) {
   }
 
   const s = g.ship;
-  if (g.freed) { stamp(c, glow('#8ff5ec'), g.freed.x, g.freed.y); stamp(c, sprites.ship, g.freed.x, g.freed.y, g.freed.a); }
+  if (g.freed) { stamp(c, glow('#8ff5ec'), g.freed.x, g.freed.y); stamp(c, sprites['ship_' + g.hull], g.freed.x, g.freed.y, g.freed.a); }
   if (s.up && !(s.inv > 0 && Math.floor(g.t * 12) % 2)) {
     if (g.lamp >= LAMP) stamp(c, glow('#ffd75e'), s.x, s.y, 0, 1.5 + Math.sin(g.t * 6) * 0.15);
     const out = s.twin ? 28 : 15;
@@ -322,7 +346,7 @@ export function draw(c, g, fx, bg, calm, demo) {
     for (const x of s.twin ? [s.x - 13, s.x + 13] : [s.x]) {
       const l = 8 + Math.sin(g.t * 50) * 2.5;
       c.fillStyle = '#ffd98a'; oval(c, x, s.y + 13 + l / 2, 2.6, l); c.fillStyle = '#fff'; oval(c, x, s.y + 13 + l / 4, 1.3, l / 2);
-      stamp(c, sprites.ship, x, s.y, fx.lean);
+      stamp(c, sprites['ship_' + g.hull], x, s.y, fx.lean);
       if (s.gun) { c.fillStyle = COLORS[s.gun]; oval(c, x, s.y - 14, 2 + s.gunLv * 0.5, 3.4); }
     }
   }
@@ -362,6 +386,6 @@ function beam(c, g, f) {
   c.restore();
   if (f.st === 'snare') {
     const k = Math.min(1, f.beam / 1.6);
-    stamp(c, sprites.ship, f.sx + (f.x - f.sx) * k, f.sy + (f.y - 24 - f.sy) * k, k * TAU * 2, 1 - k * 0.2);
+    stamp(c, sprites['ship_' + g.hull], f.sx + (f.x - f.sx) * k, f.sy + (f.y - 24 - f.sy) * k, k * TAU * 2, 1 - k * 0.2);
   }
 }

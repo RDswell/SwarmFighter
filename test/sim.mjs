@@ -1,7 +1,9 @@
 // node test/sim.mjs  - checks the rules, then lets the demo player play whole games.
 import assert from 'node:assert/strict';
-import { newGame, step, dive, formation, isParade, upgrade, LAMP, lampFull, NEWS, SHIELD, isGiant, giantLeft, glowOf, W, CLIMB, UPGRADES } from '../src/sim.js';
+import { newGame, nextStage, step, dive, formation, isParade, upgrade, LAMP, lampFull, NEWS, SHIELD, isGiant, giantLeft, glowOf, W, CLIMB, UPGRADES } from '../src/sim.js';
 import { bot } from '../src/bot.js';
+import { dailyFor, dateKey, TWISTS } from '../src/daily.js';
+import { newRun, note, check, stars, GOALS, SHIPS } from '../src/goals.js';
 
 const DT = 1 / 120;
 const run = (g, secs, input = () => ({})) => { for (let i = 0; i < secs / DT; i++) { step(g, DT, input(g)); g.ev.length = 0; } };
@@ -128,6 +130,33 @@ for (const [stage, name] of [[8, 'mother'], [16, 'wormhead'], [24, 'lantern'], [
   const g = newGame({ stage: 16 }); const m = g.foes[0], hp = giantLeft(g);
   for (let i = 0; i < 60 / DT && m.y < g.shipY - CLIMB + 5; i++) { g.ship.inv = 9; step(g, DT, {}); }
   g.ship.x = m.x; g.ship.y = m.y; g.ship.inv = 0; g.bolts = []; step(g, DT, { x: m.x, y: m.y }); assert.ok(!g.ship.up && giantLeft(g) === hp, 'ramming only hurts you');
+}
+
+// the daily swarm: one per date, the same for everyone, whatever happened in earlier stages
+{
+  assert.equal(dateKey(new Date(2027, 0, 5, 23, 59)), '2027-01-05');
+  const day = dailyFor('2027-01-05'); assert.deepEqual(day, dailyFor('2027-01-05')); assert.notEqual(day.seed, dailyFor('2027-01-06').seed);
+  assert.equal(new Set(Array.from({ length: 7 }, (_, i) => dailyFor('2027-02-0' + (i + 1)).name)).size, TWISTS.length, 'a different twist each day of the week');
+  const start = (seed, lose) => { const g = newGame({ day, seed }); if (lose) for (let i = 0; i < 400; i++) step(g, DT, { x: 30, fire: true }); g.stage = 4; nextStage(g); return JSON.stringify([g.seed, g.foes.map((f) => [f.kind, f.hp, f.slot, f.wait])]); };
+  assert.equal(start(1, false), start(999, true), 'stage 5 is the same for two different players');
+  for (const t of TWISTS) for (let st = 1; st < 24; st++) { const g = newGame({ stage: st, day: { ...t, seed: st, hull: 'dart' } }); assert.ok(g.foes.length); if (t.cast[0] && !isParade(st) && !isGiant(st)) assert.ok(g.foes.some((f) => f.kind === 'beetle')); }
+}
+
+// every ship destroys things, and a lance bolt punches through
+for (const { id } of SHIPS) {
+  const g = newGame({ hull: id }); settle(g); g.nextDrop = 999; const n = g.foes.length;
+  for (let i = 0; i < 4 / DT; i++) { g.diveT = 9; g.ship.inv = 9; step(g, DT, { fire: true }); } assert.ok(g.foes.length < n - 1, id + ' hits things');
+}
+{ const g = newGame({ hull: 'lance' }); settle(g); g.nextDrop = 999; const [a, b] = g.foes; for (const f of g.foes) f.hp = 1; g.foes = [a, b]; a.slot = { x: 0, y: 40 }; b.slot = { x: 0, y: 0 };
+  step(g, DT, {}); g.shots = [{ x: a.x, y: a.y, vx: 0, vy: -760, dmg: 3 }]; for (let i = 0; i < 20; i++) { g.diveT = 9; step(g, DT, {}); } assert.equal(g.foes.length, 0, 'one bolt, two creatures'); }
+
+// goals: each can be reached, none counts twice, and ships unlock in order
+{
+  const done = {}, r = newRun(), g = { stage: 3, score: 500 }; assert.equal(check(r, done).length, 0);
+  note(r, { e: 'twin' }, g); assert.deepEqual(check(r, done).map((q) => q.id), ['rescue']); assert.equal(check(r, done).length, 0);
+  note(r, { e: 'lost' }, { stage: 6, score: 0 }); check(r, done); assert.ok(done.stage5 && !done.whole, 'losing a ship spoils that one');
+  const all = {}; const k = newRun(); Object.assign(k, { stage: 17, score: 2e5, rescues: 3, perfect: 1, felled: { mother: true, wormhead: true }, dazzled: 9, maxed: 1, days: 3 }); check(k, all); assert.equal(stars(all), GOALS.length);
+  assert.ok(SHIPS.every((q, i) => q.stars <= GOALS.length && (!i || q.stars > SHIPS[i - 1].stars)));
 }
 
 // losing a queen makes the swarm hold back, then settle again

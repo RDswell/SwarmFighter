@@ -113,8 +113,9 @@ export const NEWS = {
 };
 // who takes the place of plain mites and moths: [beetles, splitters, wisps, embers]
 const CAST = { 3: [3, 0, 0, 0], 5: [0, 4, 0, 0], 6: [0, 2, 0, 0], 7: [5, 2, 0, 0], 9: [0, 0, 5, 0], 10: [4, 0, 5, 0], 11: [0, 4, 2, 0], 13: [0, 0, 0, 4], 14: [0, 4, 4, 3], 15: [4, 3, 4, 3] };
-export function cast(stage, slots) {
-  const n = CAST[stage] || (stage < 16 ? [0, 0, 0, 0] : [2 + (stage % 4), 2 + ((stage * 3) % 4), 3 + (stage % 5), 2 + ((stage * 5) % 4)]);
+export function cast(stage, slots, extra) {
+  const base = CAST[stage] || (stage < 16 ? [0, 0, 0, 0] : [2 + (stage % 4), 2 + ((stage * 3) % 4), 3 + (stage % 5), 2 + ((stage * 5) % 4)]);
+  const n = base.map((v, i) => Math.max(v, extra?.[i] || 0));
   const moths = slots.filter((s) => s.kind === 'moth'), mites = slots.filter((s) => s.kind === 'mite');
   const spread = (list, count, as) => { for (let i = 0; i < count; i++) list[Math.floor(((i + 0.5) * list.length) / count)].as = as; };
   spread(mites.slice(9), Math.min(8, n[0]), 'beetle');
@@ -127,13 +128,14 @@ const swaps = (stage) => stage === 6 || stage === 10 || stage >= 13;
 const streams = (stage) => stage === 11 || stage >= 15;
 
 // ---------- setting up ----------
-export function newGame({ H = 720, top = 60, bottom = 112, seed = 1, stage = 1 } = {}) {
+export function newGame({ H = 720, top = 60, bottom = 112, seed = 1, stage = 1, hull = 'dart', day = null } = {}) {
   const g = {
-    H, top, bottom, shipY: H - bottom, seed, t: 0, stage: stage - 1, score: 0, lives: 3, nextLife: 20000,
+    H, top, bottom, shipY: H - bottom, seed, hull: day?.hull || hull, day, t: 0, stage: stage - 1, score: 0, lives: day?.lives || 3, nextLife: 20000,
     ship: { x: W / 2, y: H - bottom, up: true, twin: false, inv: 0, back: 0, cool: 0, side: 0, missile: 0, gun: '', gunLv: 0, load: 1 },
     foes: [], shots: [], missiles: [], bubbles: [], nextDrop: 7, flinch: 0, scare: null, brave: 0, lamp: 0, flare: null, queue: [], swapT: 3, giant: null, bolts: [], freed: null, ev: [], phase: 'intro', pt: 0,
     fired: 0, hits: 0, paradeHits: 0, id: 0, diveT: 0, settle: 0,
   };
+  for (const k of day?.gift || []) upgrade(g, k);
   nextStage(g);
   g.ev = [];
   return g;
@@ -150,6 +152,7 @@ const makeFoe = (g, kind) => ({
 
 export function nextStage(g) {
   g.stage++;
+  if (g.day) g.seed = Math.imul(g.day.seed ^ g.stage, 1597334677); // every stage of a daily starts the same for everyone
   g.phase = 'intro'; g.pt = 0; g.foes = []; g.shots = []; g.missiles = []; g.bolts = [];
   g.diveT = 1.2; g.settle = 0; g.paradeHits = 0; g.queue = []; g.swapT = 4; g.giant = null;
   const speed = Math.min(330, 250 + g.stage * 7);
@@ -169,7 +172,7 @@ export function nextStage(g) {
     return;
   }
   const { shape, slots } = formation(g.stage);
-  cast(g.stage, slots);
+  cast(g.stage, slots, g.day?.cast);
   g.shape = shape;
   // five groups: a mixed one first, then the rest, each in single file or mirrored pairs
   const by = (k) => slots.filter((s) => s.kind === k);
@@ -197,11 +200,11 @@ export function toughness(stage, kind) {
 
 // ---------- giants ----------
 // roughly how many hits a volley can land, so a giant lasts about as long whatever you carry
-function firepower(s) {
-  return (s.gun === 'laser' ? (s.gunLv === 3 ? 2 : 1) : 1 + (s.gun === 'spread' ? s.gunLv * 1.1 : 0)) * (s.twin ? 2 : 1) + s.side * 1.5 + s.missile * 0.4;
+function firepower(s, hull) {
+  return (s.gun !== 'laser' && s.gunLv < 3 && hull !== 'dart' && hull !== 'ripple' ? 1.4 : 1) * (s.gun === 'laser' ? (s.gunLv === 3 ? 2 : 1) : 1 + (s.gun === 'spread' ? s.gunLv * 1.1 : 0)) * (s.twin ? 2 : 1) + s.side * 1.5 + s.missile * 0.4;
 }
 function callGiant(g) {
-  const [kind] = giantOf(g.stage), k = firepower(g.ship) ** 0.9 * (1 + Math.floor((g.stage - 8) / 24) * 0.5);
+  const [kind] = giantOf(g.stage), k = firepower(g.ship, g.hull) ** 0.9 * (1 + Math.floor((g.stage - 8) / 24) * 0.5);
   const add = (kd, hp, o) => { const f = makeFoe(g, kd); Object.assign(f, { st: 'giant', x: W / 2, y: -90, hp: Math.round(hp * k), ...o }); f.max = f.hp; g.foes.push(f); return f; };
   g.shape = 'giant';
   g.giant = { kind, age: 0, tau: 0, shot: 3.4, call: 5, spin: 0, gifts: [0.66, 0.33], name: giantOf(g.stage)[1], more: true };
@@ -306,26 +309,30 @@ function moveBubbles(g, dt) {
     b.t += dt; b.y += 68 * dt; b.x = clamp(b.x + Math.cos(b.t * 1.8) * 22 * dt, 20, W - 20);
     if (s.up && g.phase !== 'over' && Math.hypot(b.x - s.x, b.y - s.y) < (s.twin ? 40 : 29)) {
       if (b.kind === 'points') addScore(g, 1000); else upgrade(g, b.kind);
-      emit(g, 'power', { x: b.x, y: b.y, kind: b.kind, level: b.kind === 'points' ? 0 : levelOf(s, b.kind) });
+      emit(g, 'power', { x: b.x, y: b.y, kind: b.kind, level: b.kind === 'points' ? 0 : levelOf(s, b.kind), top: b.kind !== 'points' && levelOf(s, b.kind) === UPGRADES[b.kind] });
       return false;
     }
     return b.y < g.H + 20;
   });
 }
+const HULL_WAIT = { dart: 0.19, fork: 0.27, lance: 0.4, ripple: 0.18 };
 function fireGuns(g) {
   const s = g.ship, y = s.y - 16, before = g.shots.length;
   const add = (x, vx, o) => g.shots.push({ x, y, vx, vy: -SHOT_SPEED, ...o });
   for (const x of guns(g)) {
     if (s.gun === 'laser') add(x, 0, { main: true, laser: s.gunLv, vy: -900, pierce: [2, 4, 9][s.gunLv - 1], hit: [] });
     else {
-      add(x, 0, { main: true });
+      if (g.hull === 'fork') { add(x - 6, 0, { main: true }); add(x + 6, 0, {}); }
+      else if (g.hull === 'lance') add(x, 0, { main: true, dmg: 3, vy: -760 });
+      else if (g.hull === 'ripple') add(x, 0, { main: true, wave: (g.side = -(g.side || 1)), x0: x, age: 0 });
+      else add(x, 0, { main: true });
       if (s.gun === 'spread') for (let i = 1; i <= s.gunLv; i++) for (const m of [-1, 1]) add(x, m * i * 78, { small: true });
     }
   }
   const out = s.twin ? 28 : 15;
   for (let i = 0; i < s.side; i++) for (const m of [-1, 1]) add(s.x + m * (out + i * 9), 0, { small: true, y: s.y - 2 + i * 4 });
   g.fired += g.shots.length - before;
-  s.cool = s.gun === 'laser' ? 0.25 : 0.19;
+  s.cool = s.gun === 'laser' ? 0.25 : HULL_WAIT[g.hull];
   emit(g, s.gun === 'laser' ? 'zap' : 'shot', { x: s.x });
 }
 function launch(g, dt) {
@@ -369,15 +376,15 @@ function moveFlare(g, dt) {
   if (!q) return;
   q.r += 900 * dt;
   const lit = (o) => Math.hypot(o.x - q.x, o.y - q.y) < q.r;
-  for (const b of g.bolts) if (lit(b)) emit(g, 'fizzle', { x: b.x, y: b.y });
+  for (const b of g.bolts) if (lit(b)) q.n = (q.n || 0) + 1, emit(g, 'fizzle', { x: b.x, y: b.y });
   g.bolts = g.bolts.filter((b) => !lit(b));
   for (const f of g.foes) {
     if (f.st === 'giant' && f.dazed !== q && lit(f)) { f.dazed = q; f.stun = 1.4; if (!shielded(g, f)) f.hp = Math.max(1, f.hp - Math.ceil(f.max * 0.08)); continue; }
     if (f.dazed === q || (f.st !== 'path' && f.st !== 'beam') || !lit(f)) continue;
-    f.dazed = q; f.stun = 2.4;
+    f.dazed = q; f.stun = 2.4; q.n = (q.n || 0) + 1;
     if (f.st === 'beam') f.beam = 3.8; // her beam goes out
   }
-  if (q.r > g.H + 100) g.flare = null;
+  if (q.r > g.H + 100) { emit(g, 'dazzled', { n: q.n || 0 }); g.flare = null; }
 }
 
 // ---------- helpers ----------
@@ -466,7 +473,7 @@ function chooseDive(g) {
   }
   const first = pick(ready);
   dive(g, first);
-  if (streams(g.stage) && first.kind === 'mite' && rnd(g) < 0.45) {
+  if ((g.day?.streams || streams(g.stage)) && first.kind === 'mite' && rnd(g) < 0.45) {
     ready.filter((f) => f !== first && f.kind === 'mite').sort((a, b) => Math.abs(a.x - first.x) - Math.abs(b.x - first.x)).slice(0, 4)
       .forEach((f, i) => g.queue.push({ t: 0.28 * (i + 1), id: f.id }));
   }
@@ -475,7 +482,7 @@ function chooseDive(g) {
 function killFoe(g, f) {
   g.foes.splice(g.foes.indexOf(f), 1);
   if (--g.nextDrop <= 0 && !g.bubbles.length) dropBubble(g, f.x, f.y);
-  const bright = lampFull(g) ? BRIGHT : 1;
+  const bright = (lampFull(g) ? BRIGHT : 1) * (g.day?.pay || 1);
   const pts = bright * (isParade(g.stage) ? 100 : KINDS[f.kind].score * (f.diving || f.st === 'path' ? 2 : 1) * (f.captive ? 3 : 1));
   if (f.diving && !lampFull(g)) {
     g.lamp = Math.min(LAMP, g.lamp + (f.kind === 'queen' ? 2 : 1));
@@ -498,7 +505,7 @@ function killFoe(g, f) {
   }
   if (g.giant && f.kind === g.giant.kind) {
     g.purge = true; g.nextDrop = 0;
-    emit(g, 'giantdown', { x: f.x, y: f.y, name: g.giant.name, pts });
+    emit(g, 'giantdown', { kind: f.kind, x: f.x, y: f.y, name: g.giant.name, pts });
   }
   if (f.captive) { g.freed = { x: f.x, y: f.y - 24, a: 0 }; emit(g, 'freed'); }
 }
@@ -512,7 +519,7 @@ function hurtShip(g, x) {
   loseShip(g);
 }
 function loseShip(g) {
-  g.ship.up = false; g.ship.back = 1.9; g.lives--; g.lamp = 0; weaken(g.ship);
+  g.ship.up = false; g.ship.back = 1.9; g.lives--; emit(g, 'lost'); g.lamp = 0; weaken(g.ship);
 }
 
 // ---------- one tick. input: { x, y: where the ship should go, fire: true/false } ----------
@@ -584,7 +591,7 @@ export function step(g, dt, input) {
 }
 
 function moveShots(g, dt) {
-  for (const b of g.shots) { b.x += (b.vx || 0) * dt; b.y += (b.vy ?? -SHOT_SPEED) * dt; }
+  for (const b of g.shots) { if (b.wave) { b.age += dt; b.x = b.x0 + Math.sin(b.age * 13) * 17 * b.wave; } b.x += (b.vx || 0) * dt; b.y += (b.vy ?? -SHOT_SPEED) * dt; }
   g.shots = g.shots.filter((b) => b.y > -12 && b.x > -8 && b.x < W + 8);
   moveMissiles(g, dt); moveBubbles(g, dt);
   for (const b of g.bolts) { b.x += b.vx * dt; b.y += b.vy * dt; }
@@ -594,7 +601,7 @@ function moveShots(g, dt) {
 function tricks(g, dt) {
   for (const q of g.queue) if ((q.t -= dt) <= 0) { const f = g.foes.find((o) => o.id === q.id); if (f?.st === 'form') dive(g, f); }
   g.queue = g.queue.filter((q) => q.t > 0);
-  if (swaps(g.stage) && (g.swapT -= dt) <= 0) {
+  if ((g.day?.swaps || swaps(g.stage)) && (g.swapT -= dt) <= 0) {
     g.swapT = 2.6;
     const m = g.foes.filter((f) => f.st === 'form' && (f.kind === 'moth' || f.kind === 'wisp'));
     if (m.length > 1) {
@@ -673,11 +680,11 @@ function collide(g) {
     const b = g.shots[j];
     for (let i = g.foes.length - 1; i >= 0; i--) {
       const f = g.foes[i];
-      if (!f || !solid(f) || Math.abs(f.x - b.x) > f.r + (b.laser || 0) || Math.abs(f.y - b.y) > f.r + (b.laser ? 10 : 4)) continue;
+      if (!f || !solid(f) || Math.abs(f.x - b.x) > f.r + (b.laser || (b.wave ? 4 : 0)) || Math.abs(f.y - b.y) > f.r + (b.laser ? 10 : 4)) continue;
       if (blocked(g, f, b.vx || 0, b.vy ?? -1)) {
         if (b.laser && b.hit.includes(f.id)) continue;
         emit(g, 'clang', { x: b.x, y: f.y + f.r });
-        if (f.shield > 0 && --f.shield === 0) emit(g, 'crack', { x: f.x, y: f.y + 8 });
+        if (f.shield > 0 && (f.shield = Math.max(0, f.shield - (b.dmg || 1))) === 0) emit(g, 'crack', { x: f.x, y: f.y + 8 });
         if (!b.laser) { g.shots.splice(j, 1); break; }
         if (f.kind === 'wormhead') { b.hit.push(f.id); continue; }
       }
@@ -688,7 +695,13 @@ function collide(g) {
         damage(g, f, b.laser === 3 ? 2 : 1);
         if (b.hit.length <= b.pierce) continue;
         g.shots.splice(j, 1);
-      } else { g.shots.splice(j, 1); g.hits++; damage(g, f); }
+      } else {
+        const force = b.dmg || 1, spare = force - f.hp;
+        if (!b.struck) g.hits++;
+        b.struck = true;
+        if (damage(g, f, force) && spare > 0) { b.dmg = spare; continue; } // a heavy bolt flies on with what is left
+        g.shots.splice(j, 1);
+      }
       break;
     }
   }

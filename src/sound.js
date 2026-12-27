@@ -33,6 +33,7 @@ function burst(freq, len, vol) {
 const tune = (notes, gap, vol = 0.09, type = 'triangle') => notes.forEach((n, i) => n && tone(n, n * 0.995, gap * 1.8, { type, vol, at: i * gap }));
 const plays = {
   shot: () => tone(1250, 420, 0.08, { vol: 0.035 }),
+  goal: () => tune([740, 932, 1109, 1480, 1865], 0.08, 0.13),
   zap: () => { tone(1900, 300, 0.16, { type: 'sawtooth', vol: 0.03 }); tone(950, 220, 0.16, { type: 'sine', vol: 0.05 }); },
   missile: () => tone(180, 520, 0.35, { type: 'triangle', vol: 0.06 }),
   blast: () => burst(1300, 0.35, 0.28),

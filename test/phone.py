@@ -20,9 +20,9 @@ with sync_playwright() as p:
         shot = lambda n: out and page.screenshot(path=f'{out}/{name}-{n}.png')
         page.goto(url); page.wait_for_timeout(500)
         page.evaluate("()=>{for(let i=0;i<900;i++)swarmfighter.advance(1/120)}"); page.wait_for_timeout(60); shot('title')
-        page.tap('#title .settings'); page.tap('[data-set=drag][value=fast]'); page.tap('[data-set=hand][value=left]'); shot('settings')
+        page.tap('#title [data-open=settings]'); page.tap('[data-set=drag][value=fast]'); page.tap('[data-set=hand][value=left]'); shot('settings')
         assert page.evaluate("[swarmfighter.mode, localStorage['swarmfighter.drag']]") == ['settings', '"fast"']
-        page.tap('#done'); assert page.evaluate("swarmfighter.mode") == 'title'
+        page.tap('#settings .done'); assert page.evaluate("swarmfighter.mode") == 'title'
         page.tap('#play')
         assert page.evaluate("swarmfighter.mode") == 'play'
         cdp = ctx.new_cdp_session(page)
@@ -45,7 +45,7 @@ with sync_playwright() as p:
         page.evaluate(SETTLE); page.wait_for_timeout(60); shot('swarm')
         page.tap('#pause'); assert page.evaluate("swarmfighter.mode") == 'paused'; shot('paused')
         t = page.evaluate("swarmfighter.g.t"); page.wait_for_timeout(200); assert page.evaluate("swarmfighter.g.t") == t
-        page.tap('#paused .settings'); page.tap('[data-set=hand][value=right]'); page.tap('#done')
+        page.tap('#paused [data-open=settings]'); page.tap('[data-set=hand][value=right]'); page.tap('#settings .done')
         assert page.evaluate("[swarmfighter.mode, swarmfighter.g.t]") == ['paused', t]
         page.tap('#resume')
         page.evaluate("""async()=>{const {dive}=await import('/src/sim.js'),s=swarmfighter,g=s.g;const q=g.foes.find(f=>f.kind==='queen');dive(g,q,true);
@@ -60,6 +60,8 @@ with sync_playwright() as p:
         page.evaluate("""async()=>{const {upgrade,step}=await import('/src/sim.js'),g=swarmfighter.g;g.ev.length=0;upgrade(g,'laser');g.bubbles=[];g.ship.twin=true;g.shots=[];for(let i=0;i<90;i++){g.diveT=9;g.ship.inv=9;step(g,1/120,{x:200,fire:true})}g.ship.inv=0;swarmfighter.paintFrame()}"""); shot('laser')
         page.evaluate("()=>{const g=swarmfighter.g;g.score=24680;g.lives=0;g.ship.up=false;g.ship.back=0}"); page.wait_for_timeout(1400)
         assert page.evaluate("swarmfighter.mode") == 'over'; shot('over')
+        page.tap('#makeCard'); page.wait_for_selector('#card:not([hidden])'); page.wait_for_timeout(100); shot('card')
+        assert page.evaluate("[cardPic.naturalWidth, cardPic.naturalHeight]") == [1080, 1350]; page.tap('#cardBack')
         page.tap('#again'); assert page.evaluate("[swarmfighter.mode, swarmfighter.g.score]") == ['play', 0]
         for st, n in ((3, 7), (7, 7), (10, 7), (15, 7), (8, 6), (16, 9), (24, 6), (12, 4)):
             page.evaluate("""async([st,n])=>{const s=swarmfighter,{step}=await import('/src/sim.js'),{bot}=await import('/src/bot.js');const g=s.newGame({H:s.g.H,top:s.g.top,bottom:s.g.bottom,stage:st,seed:4});s.game=g;
@@ -68,6 +70,21 @@ with sync_playwright() as p:
               g.ship.inv=0;s.paintFrame()}""", [st, n]); shot(f'stage{st}')
         ms = page.evaluate("()=>{const t=performance.now();for(let i=0;i<60;i++)swarmfighter.paintFrame();return (performance.now()-t)/60}")
         page.reload(); page.wait_for_timeout(200); assert page.inner_text('#best') == '24,680'
+        # goals and ships
+        page.evaluate("()=>{localStorage['swarmfighter.goals']=JSON.stringify({rescue:true,stage5:true,s20:true,max:true,dazzle:true})}"); page.reload(); page.wait_for_timeout(200)
+        page.tap('#title [data-open=goals]'); shot('goals'); assert page.locator('#goalRows .done').count() == 5; page.tap('#goals .done.go')
+        page.tap('#title [data-open=ships]'); assert page.locator('.ship:disabled').count() == 1; page.tap('.ship[value=lance]'); page.wait_for_timeout(50); shot('ships'); page.tap('#ships .done')
+        page.tap('#play'); assert page.evaluate("swarmfighter.g.hull") == 'lance'
+        page.evaluate("()=>{swarmfighter.g.ev.push({e:'parade',hits:40,all:true})}"); page.wait_for_timeout(150); assert 'parade' in page.inner_text('#toast'); shot('toast')
+        page.tap('#pause'); page.tap('#quit'); assert page.evaluate("swarmfighter.mode") == 'over' and 'parade' in page.inner_text('#won'); page.tap('#home')
+        # the daily: one try, then practice that does not count
+        page.wait_for_timeout(100); shot('home'); page.tap('#daily'); assert page.evaluate("swarmfighter.kind") == 'daily'; page.wait_for_timeout(100); shot('daily')
+        page.evaluate("()=>{swarmfighter.g.score=4321}"); page.tap('#pause'); page.tap('#quit'); shot('dailyover'); assert 'Daily swarm' in page.inner_text('#record')
+        page.tap('#again'); assert page.evaluate("swarmfighter.kind") == 'practice'; page.evaluate("()=>{swarmfighter.g.score=999999}"); page.tap('#pause'); page.tap('#quit'); page.tap('#home')
+        page.reload(); page.wait_for_timeout(200); assert '4,321' in page.inner_text('#daily1') and page.inner_text('#best') == '24,680', 'practice never counts'
+        # nothing hangs off the screen
+        for sub in ('settings', 'ships', 'goals'):
+            page.tap(f'#title [data-open={sub}]'); box = page.locator(f'#{sub} .go').bounding_box(); top = page.locator(f'#{sub} h2').bounding_box(); assert box['y'] + box['height'] < h - 4 and top['y'] > 4, (sub, box, top); page.tap(f'#{sub} .go')
         assert not errs, errs
         print(name, 'ok', f'{ms:.1f} ms a frame')
         ctx.close()

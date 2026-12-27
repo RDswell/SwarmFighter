@@ -58,12 +58,14 @@ games. Still to check with real people on a real iPhone; notes from play are wel
 - [x] A giant every eighth stage: Mother Moth, the Long Worm, the Lantern
 - [x] Something new in every stage from 1 to 16
 
-### Step 6: reasons to come back (0.6)
+### Step 6: reasons to come back (done, version 0.6)
 
-- [ ] A daily swarm, the same for everyone, one try a day
-- [ ] Three ships to unlock, each with its own way of firing
-- [ ] Goals such as "a perfect parade" or "rescue three ships in one game"
-- [ ] A score picture to share with friends
+- [x] A daily swarm, the same for everyone, one try a day, with a different twist each day of the week
+- [x] Three ships to unlock, each with its own way of firing: Fork, Lance and Ripple
+- [x] Twelve goals that earn stars, and stars unlock ships
+- [x] A score picture to save or share
+
+Not included: a shared table of everyone's scores. That needs a server, or Game Center in step 8.
 
 ### Step 7: ready for everyone (0.9)
 
