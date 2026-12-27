@@ -1,0 +1,72 @@
+// node test/sim.mjs  - checks the rules, then lets the demo player play whole games.
+import assert from 'node:assert/strict';
+import { newGame, step, dive, formation, isParade, W } from '../src/sim.js';
+import { bot } from '../src/bot.js';
+
+const DT = 1 / 120;
+const run = (g, secs, input = () => ({})) => { for (let i = 0; i < secs / DT; i++) { step(g, DT, input(g)); g.ev.length = 0; } };
+const settle = (g) => { for (let i = 0; i < 40 / DT && !(g.phase === 'play' && g.foes.every((f) => f.st === 'form')); i++) { g.diveT = 9; g.ship.inv = 9; step(g, DT, {}); } g.ship.inv = 0; g.bolts = []; };
+
+// every shape fits on the screen and holds the same swarm
+for (let st = 1; st < 30; st++) {
+  if (isParade(st)) continue;
+  const { slots } = formation(st);
+  assert.equal(slots.length, 38);
+  for (const a of slots) {
+    assert.ok(Math.abs(a.x) * 1.04 + 13 + 12 < W / 2, `stage ${st} too wide`);
+    for (const b of slots) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 22, `stage ${st} overlap`);
+  }
+}
+
+// the whole swarm arrives and settles
+for (const H of [560, 640, 780]) {
+  const g = newGame({ H }); settle(g);
+  assert.ok(g.foes.every((f) => f.st === 'form'), 'all settle');
+  assert.ok(Math.max(...g.foes.map((f) => f.y)) < g.shipY - 170, 'room to fly at ' + H);
+}
+
+// snared, then rescued, then two ships side by side
+{
+  const g = newGame(); settle(g);
+  const q = g.foes.find((f) => f.kind === 'queen');
+  dive(g, q, true);
+  for (let i = 0; i < 12 / DT && !q.captive; i++) { g.diveT = 9; step(g, DT, { x: q.x }); }
+  assert.ok(q.captive, 'the queen takes the ship'); assert.equal(g.lives, 2);
+  for (let i = 0; i < 6 / DT && !g.ship.up; i++) { g.diveT = 9; step(g, DT, {}); }
+  assert.ok(g.ship.up, 'a new ship arrives');
+  q.hp = 1; g.shots.push({ x: q.x, y: q.y }); g.diveT = 9; step(g, DT, {});
+  assert.ok(g.freed, 'shooting her frees it');
+  for (let i = 0; i < 6 / DT && !g.ship.twin; i++) { g.diveT = 9; step(g, DT, {}); }
+  assert.ok(g.ship.twin, 'they join up');
+  g.ship.inv = 0; g.bolts = [{ x: g.ship.x - 13, y: g.shipY, vx: 0, vy: 1 }];
+  step(g, DT, {});
+  assert.ok(!g.ship.twin && g.ship.up && g.lives === 2, 'a hit costs the twin, not a life');
+}
+
+// doing nothing loses
+{ const g = newGame(); run(g, 240); assert.equal(g.phase, 'over', 'idle player loses'); }
+
+// a parade cannot hurt you and always ends
+{ const g = newGame({ stage: 4 }); for (let i = 0; i < 60 / DT && g.stage === 4; i++) step(g, DT, {}); assert.equal(g.stage, 5); assert.equal(g.lives, 3); }
+
+// whole games by the demo player
+const res = [];
+for (let seed = 1; seed <= 24; seed++) {
+  const g = newGame({ seed, H: seed % 2 ? 640 : 780 });
+  let twin = 0, tick = 0, inp = {}, slow = 0, was = 1, since = 0;
+  while (g.phase !== 'over' && g.t < 1500) {
+    if (tick++ % 8 === 0) inp = bot(g);
+    step(g, DT, inp);
+    if (g.ev.some((e) => e.e === 'twin')) twin++;
+    g.ev.length = 0;
+    if (g.stage !== was) { was = g.stage; since = g.t; }
+    slow = Math.max(slow, g.t - since);
+    assert.ok(Number.isFinite(g.score) && Number.isFinite(g.ship.x));
+    for (const f of g.foes) assert.ok(Number.isFinite(f.x + f.y + f.a));
+  }
+  res.push({ seed, stage: g.stage, score: g.score, secs: Math.round(g.t), twin, slow: Math.round(slow), acc: Math.round(100 * g.hits / g.fired) });
+}
+console.table(res);
+assert.ok(res.every((r) => r.slow < 240), 'no stage gets stuck');
+assert.ok(res.filter((r) => r.stage >= 3).length > 12, 'most games pass stage 2');
+console.log('all good');

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swarmlight</title>
+<meta name="claude:search" content="Swarmlight is an arcade space shooter for iPhone, in the tradition of the fixed-screen swarm shooters of the 1980s. Drag to fly a small ship while glowing mites, moths and queens swoop into formation and dive. Rescue a snared ship to fly two side by side. Sunset skies over a lamplit planet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04232b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Swarmlight">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:Title;src:url(fonts/title.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Text;src:url(fonts/text.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#04232b;color:#fffaf0;font:17px/1.4 Text,ui-rounded,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#stage{position:relative;height:100%;margin:auto;overflow:hidden}
+canvas{display:block;touch-action:none}
+h1,h2{font-family:Title,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;background:none;min-height:48px;padding:0 20px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#hud{position:absolute;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 6px) 14px 0;text-shadow:0 1px 4px #0009}
+#hud .row{display:flex;justify-content:space-between;align-items:center;height:44px}
+#score{font:26px/1 Title,sans-serif;font-variant-numeric:tabular-nums}
+#hud .side{display:flex;align-items:center;gap:8px;font-size:15px}
+#lives{color:#8ff5ec;letter-spacing:2px;font-size:14px}
+#pause{pointer-events:auto;width:48px;padding:0;margin-right:-10px;display:grid;place-items:center}
+#pause i{width:16px;height:18px;border:solid #fffaf0;border-width:0 5px}
+#say{position:absolute;left:0;right:0;top:36%;text-align:center;text-shadow:0 2px 12px #000a}
+#say h2{font-size:36px}#say p{margin:6px 0 0;font-size:18px}
+.sheet{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 22px)}
+#title{justify-content:flex-end;background:linear-gradient(#0000 38%,#021519d9 74%)}
+#title h1{font-size:min(13.6vw,56px);text-shadow:0 4px 0 #a02c43,0 10px 30px #0009}
+#title p{margin:12px 0 20px;max-width:19em;text-wrap:balance}
+#paused,#over{justify-content:center;background:#021519d0}
+.sheet h2{font-size:34px}
+.go{font:21px/1 Title,sans-serif;background:#ff7a5c;color:#2b0812;border-radius:18px;min-height:60px;width:min(100%,300px);box-shadow:0 5px 0 #a02c43}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #a02c43}
+.pair{display:flex;gap:6px;margin-top:12px;align-items:center}
+#final{font:58px/1.1 Title,sans-serif;color:#ffd75e;margin:10px 0 2px}
+#over p{margin:4px 0;max-width:20em}#over .go,#paused .go{margin-top:26px}
+#turn{display:none}
+@media (orientation:landscape) and (max-height:480px){#turn{display:grid;place-items:center;position:fixed;inset:0;background:#04232b;font:24px Title,sans-serif;z-index:9}}
+</style>
+</head>
+<body>
+<div id="safe"></div>
+<main id="stage">
+  <canvas id="game" aria-label="Swarmlight game"></canvas>
+  <div id="hud" hidden>
+    <div class="row"><span id="score">0</span><span class="side"><span id="lives" role="img"></span><span id="stageNo"></span><button id="pause" aria-label="Pause"><i></i></button></span></div>
+    <div id="say" role="status" hidden><h2 id="say1"></h2><p id="say2"></p></div>
+  </div>
+  <section id="title" class="sheet">
+    <h1>Swarmlight</h1>
+    <p>Hold and drag anywhere to fly and fire. Hold the swarm off your world.</p>
+    <button id="play" class="go">Play</button>
+    <div class="pair"><span>Best <b id="best">0</b></span><button class="sound"></button></div>
+  </section>
+  <section id="paused" class="sheet" hidden>
+    <h2>Paused</h2>
+    <button id="resume" class="go">Keep playing</button>
+    <div class="pair"><button class="sound"></button><button id="quit">End game</button></div>
+  </section>
+  <section id="over" class="sheet" hidden>
+    <h2>The swarm got through</h2>
+    <div id="final"></div><p id="record"></p><p id="tally"></p>
+    <button id="again" class="go">Play again</button>
+    <div class="pair"><button id="home">Title screen</button></div>
+  </section>
+</main>
+<div id="turn">Turn your phone upright</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

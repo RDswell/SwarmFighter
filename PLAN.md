@@ -1,0 +1,91 @@
+# Swarmlight: plan
+
+*Working title.* One thumb, one ship, and a glowing swarm that never flies the same way twice.
+
+## What should make it fun
+
+1. **Playable in two seconds.** Tap Play, drag, done.
+2. **Every loss feels like your own fault.** Dives are readable, shots are bright, the ship's hit area is small.
+3. **One tempting risk.** Letting a queen take your ship is how you get twin ships.
+4. **Games of 2 to 5 minutes,** with a reason to say "one more".
+5. **Its own world.** The feel of an arcade classic, but nobody else's name, sprites, sounds or levels.
+
+## Steps
+
+Each step ends with something you can play. Play it, say what felt good or bad, and the next step adjusts.
+
+### Step 1: the core game (done, version 0.1)
+
+- [x] One-thumb flying with automatic fire
+- [x] Mites, moths and queens that fly in, form up and dive
+- [x] Five swarm shapes and four skies
+- [x] Queen's beam, rescue, twin ships
+- [x] Parade every fourth stage
+- [x] Score, best score, extra ships, pause, sound
+- [x] Automatic tests
+
+### Step 2: feel (0.2)
+
+Play on a real iPhone and tune it before adding more.
+
+- [ ] Tune drag speed, fire rate and early difficulty from your notes
+- [ ] A choice of drag speed, and left- or right-handed pause button
+- [ ] Music that speeds up as the swarm thins out
+- [ ] Bigger moments: a slow-motion beat on a rescue, a swarm that flinches when a queen falls
+
+**Done when:** a first-time player reaches stage 3 within three tries.
+
+### Step 3: the Flare, our own twist (0.3)
+
+- [ ] Creatures hit while diving drop light; catching it fills your lamp
+- [ ] A full lamp releases a Flare with a second finger: it clears shots and stuns divers
+- [ ] Holding a full lamp scores more, so using it is a real choice
+
+**Done when:** skilled players sometimes choose not to use it.
+
+### Step 4: more swarm (0.4)
+
+- [ ] Beetles with a shield you must hit from the side
+- [ ] Mites that split, and moths that swap places
+- [ ] A giant every eighth stage: Mother Moth, the Long Worm, the Lantern
+- [ ] A new creature or trick for each sky
+
+**Done when:** stages 1 to 16 each have something new.
+
+### Step 5: reasons to come back (0.5)
+
+- [ ] A daily swarm, the same for everyone, one try a day
+- [ ] Three ships to unlock, each with its own way of firing
+- [ ] Goals such as "a perfect parade" or "rescue three ships in one game"
+- [ ] A score picture to share with friends
+
+### Step 6: ready for everyone (0.9)
+
+- [ ] Easy mode and slower shots
+- [ ] Shapes as well as colours for danger, tested for colour blindness
+- [ ] Steady speed on older iPhones, and low battery use
+- [ ] Game controller support
+
+### Step 7: the App Store (1.0)
+
+- [ ] Wrap the game as an iPhone app with Capacitor
+- [ ] Vibration, which Safari does not offer to web games
+- [ ] Game Center scores and achievements
+- [ ] Test with friends through TestFlight, then submit
+
+**Needs:** a Mac with Xcode, and a paid Apple Developer account. Check the name is free before this step.
+
+## Difficulty now
+
+| | Stage 1 | Stage 5 | Stage 10 |
+|---|---|---|---|
+| Shot speed (units a second) | 184 | 220 | 265 |
+| Creatures diving at once | 2 | 4 | 7 |
+| Longest wait between dives, before chance | 1.7 s | 1.3 s | 0.9 s |
+
+The demo player reaches between stage 3 and stage 14.
+
+## Questions for you
+
+1. Should it stay in space, or move somewhere stranger, such as under the sea?
+2. Is the App Store the goal, or is the Home Screen enough?

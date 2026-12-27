@@ -1,0 +1,181 @@
+import { W, newGame, step, resize, isParade } from './sim.js';
+import { bot } from './bot.js';
+import { prepare, sky, draw, COLORS, SKIES } from './art.js';
+import { sound, wake, hush, play } from './sound.js';
+
+const $ = (id) => document.getElementById(id);
+const cv = $('game'), c = cv.getContext('2d', { alpha: false });
+const DT = 1 / 120;
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('swarmlight.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('swarmlight.' + k, JSON.stringify(v)); } catch { /* private browsing */ } },
+};
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let g, mode = 'title', scale = 1, H = 720, top = 60, bottom = 112, bg, bgKey = '';
+let want = W / 2, best = store.get('best', 0), last = 0, left = 0, demoIn = {}, tick = 0;
+const fx = { bits: [], words: [], shake: 0, lean: 0 };
+sound.on = store.get('sound', true);
+
+// ---------- fit the screen, clear of the notch and the home bar ----------
+function fit() {
+  const w = innerWidth, h = innerHeight, cs = getComputedStyle(document.documentElement);
+  const inset = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
+  const wide = Math.min(w, h * 0.66);
+  scale = wide / W; H = h / scale;
+  const dpr = Math.min(3, devicePixelRatio || 1);
+  cv.width = Math.round(wide * dpr); cv.height = Math.round(h * dpr);
+  cv.style.width = wide + 'px'; cv.style.height = h + 'px';
+  $('stage').style.width = wide + 'px';
+  prepare(scale * dpr);
+  top = 44 + (parseFloat(getComputedStyle($('safe')).paddingTop) || inset('--t')) / scale;
+  bottom = Math.max(H < 600 ? 78 : 112, (parseFloat(getComputedStyle($('safe')).paddingBottom) || 0) / scale + 88);
+  bgKey = '';
+  if (g) resize(g, H, top, bottom);
+}
+function backdrop() {
+  const n = Math.floor((g.stage - 1) / 4) % SKIES.length, k = n + ':' + H + ':' + cv.width;
+  if (k !== bgKey) { bg = sky(H, n); bgKey = k; }
+}
+
+// ---------- screens ----------
+function show(m) {
+  mode = m;
+  document.body.dataset.mode = m;
+  for (const id of ['title', 'paused', 'over']) $(id).hidden = id !== m;
+  $('hud').hidden = m === 'title';
+  $('best').textContent = best.toLocaleString();
+  if (m !== 'play') $('say').hidden = true;
+}
+const world = () => ({ H, top, bottom, seed: (Math.random() * 1e9) | 0 });
+function demo() { g = newGame({ ...world(), stage: 1 }); g.phase = 'play'; fx.bits = []; fx.words = []; }
+function start() {
+  wake();
+  g = newGame(world()); want = g.ship.x; held = null; left = 0;
+  fx.bits = []; fx.words = [];
+  show('play'); say('Stage 1', 'Drag anywhere to fly'); play({ e: 'start' }); hud();
+}
+function pause() { if (mode === 'play' && g.phase !== 'over') { show('paused'); hush(); } }
+function resume() { wake(); held = null; show('play'); }
+function finish() {
+  const record = g.score > best && g.score > 0;
+  if (record) store.set('best', (best = g.score));
+  $('final').textContent = g.score.toLocaleString();
+  $('record').textContent = record ? 'A new best!' : 'Best ' + best.toLocaleString();
+  $('tally').textContent = `Reached stage ${g.stage}. ${g.fired ? Math.round((100 * g.hits) / g.fired) : 0}% of your shots hit.`;
+  show('over');
+}
+let sayT = 0;
+function say(a, b = '', secs = 1.8) { $('say1').textContent = a; $('say2').textContent = b; $('say').hidden = false; sayT = secs; }
+const shown = {};
+function put(id, v) { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }
+function hud() {
+  put('score', g.score.toLocaleString());
+  put('stageNo', isParade(g.stage) ? 'Parade' : 'Stage ' + g.stage);
+  const spare = Math.max(0, g.lives - (g.ship.up ? 1 : 0));
+  put('lives', '▲'.repeat(Math.min(5, spare)) + (spare > 5 ? '+' : ''));
+  $('lives').setAttribute('aria-label', spare + ' spare ships');
+}
+
+// ---------- fingers, mouse, keys ----------
+// The ship moves as far as your finger does, times a little, so your thumb never has to cover it.
+let held = null;
+const keys = new Set();
+cv.addEventListener('pointerdown', (e) => {
+  if (mode !== 'play') return;
+  e.preventDefault(); wake();
+  held = { id: e.pointerId, x: e.clientX }; want = g.ship.x;
+  try { cv.setPointerCapture(e.pointerId); } catch { /* fine */ }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!held || e.pointerId !== held.id) return;
+  want = Math.max(14, Math.min(W - 14, want + ((e.clientX - held.x) / scale) * 1.35));
+  held.x = e.clientX;
+});
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, (e) => { if (held?.id === e.pointerId) held = null; });
+for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) cv.addEventListener(n, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' || e.key === 'p') { if (!e.repeat) mode === 'play' ? pause() : mode === 'paused' && resume(); return; }
+  if (mode === 'play' && ['ArrowLeft', 'ArrowRight', 'a', 'd', ' '].includes(e.key)) { keys.add(e.key); e.preventDefault(); }
+});
+addEventListener('keyup', (e) => keys.delete(e.key));
+addEventListener('blur', () => keys.clear());
+
+$('play').onclick = start; $('again').onclick = start; $('resume').onclick = resume; $('pause').onclick = pause;
+$('quit').onclick = $('home').onclick = () => { if (g.score > best) store.set('best', (best = g.score)); demo(); show('title'); };
+function label() { document.querySelectorAll('.sound').forEach((b) => { b.textContent = sound.on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', sound.on); }); }
+document.querySelectorAll('.sound').forEach((b) => (b.onclick = () => { sound.on = !sound.on; store.set('sound', sound.on); label(); sound.on ? wake() : hush(); }));
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); hush(); } });
+
+// ---------- sparks and words ----------
+function sparks(x, y, col, n, speed) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, v = speed * (0.3 + Math.random()), life = 0.3 + Math.random() * 0.45;
+    fx.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, r: 1.4 + Math.random() * 2.6, col: Math.random() < 0.3 ? '#fff6cf' : col, life, max: life });
+  }
+  fx.bits.push({ x, y, vx: 0, vy: 0, ring: speed * 0.22, col, life: 0.35, max: 0.35 });
+}
+const count = (n) => n + (n === 1 ? ' hit' : ' hits');
+function events(real) {
+  for (const e of g.ev) {
+    if (real) play(e);
+    if (e.e === 'boom') { sparks(e.x, e.y, COLORS[e.kind], calm ? 5 : 13, 130); if (e.pts) fx.words.push({ x: e.x, y: e.y, text: e.pts, life: 0.8 }); }
+    if (e.e === 'crash') { sparks(e.x, e.y, '#8ff5ec', 34, 210); if (!calm) fx.shake = 1; }
+    if (!real) continue;
+    if (e.e === 'snared') say('Snared!', 'Hit the queen that has your ship', 2.6);
+    if (e.e === 'freed') say('Ship freed!');
+    if (e.e === 'twin') say('Twin ships', 'Double fire');
+    if (e.e === 'life') say('Extra ship');
+    if (e.e === 'parade') say(e.all ? 'Perfect!' : count(e.hits), e.all ? 'All 40. Bonus 10,000' : 'out of 40', 2.8);
+  }
+  g.ev.length = 0;
+}
+
+// ---------- the clock ----------
+function advance(dt) {
+  left = Math.min(left + dt, 0.1);
+  while (left >= DT) {
+    left -= DT;
+    let input;
+    if (mode === 'play' || mode === 'over') {
+      const k = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
+      if (k) want = g.ship.x + k * 340 * DT; else if (keys.size && !held) want = g.ship.x;
+      if (!g.ship.up) want = W / 2;
+      input = { x: want, fire: !!held || keys.size > 0 };
+    } else input = tick++ % 8 ? demoIn : (demoIn = bot(g));
+    const was = g.stage, x = g.ship.x;
+    step(g, DT, input);
+    fx.lean += (Math.max(-0.3, Math.min(0.3, (g.ship.x - x) * 0.13)) - fx.lean) * 0.08;
+    if (mode === 'play') {
+      if (g.stage !== was) say(isParade(g.stage) ? 'Parade' : 'Stage ' + g.stage, isParade(g.stage) ? 'They won\'t shoot. Hit all 40!' : '');
+      events(true);
+      if (g.phase === 'over' && g.pt > 0.9) finish();
+    } else { events(false); if (mode === 'title' && g.phase === 'over') demo(); }
+  }
+  for (const p of fx.bits) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2.5; p.vy *= 1 - dt * 2.5; p.a += dt * 5; }
+  fx.bits = fx.bits.filter((p) => p.life > 0);
+  for (const p of fx.words) { p.life -= dt; p.y -= 26 * dt; }
+  fx.words = fx.words.filter((p) => p.life > 0);
+  fx.shake = Math.max(0, fx.shake - dt * 2.2);
+  if (sayT > 0 && (sayT -= dt) <= 0) $('say').hidden = true;
+}
+function paintFrame() {
+  backdrop();
+  const k = cv.width / W, s = fx.shake * fx.shake * 7;
+  c.setTransform(k, 0, 0, k, (Math.random() - 0.5) * s * k, (Math.random() - 0.5) * s * k);
+  draw(c, g, fx, bg, calm);
+}
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+  if (mode !== 'paused') { advance(dt); paintFrame(); if (mode === 'play') hud(); }
+  requestAnimationFrame(frame);
+}
+
+let ft; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(() => { fit(); paintFrame(); }, 60); });
+fit(); demo(); label(); show('title');
+requestAnimationFrame(frame);
+// tests look in here
+window.swarmlight = { get g() { return g; }, get mode() { return mode; }, get want() { return want; }, set game(v) { g = v; }, newGame, advance, paintFrame };
+
+if ('serviceWorker' in navigator && self === self.top && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});

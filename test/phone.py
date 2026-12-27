@@ -1,0 +1,51 @@
+"""python3 test/phone.py [folder for pictures]  - plays the real page at iPhone sizes with a touch screen."""
+import functools, http.server, os, sys, threading
+from playwright.sync_api import sync_playwright
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+out = sys.argv[1] if len(sys.argv) > 1 else None
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=root))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+url = f'http://127.0.0.1:{srv.server_port}/'
+SIZES = {'se': (375, 667), 'iphone': (393, 852), 'max': (440, 956)}
+SETTLE = """()=>{const s=swarmlight,g=s.g;g.seed=5;for(let i=0;i<4000&&!(g.phase==='play'&&g.foes.every(f=>f.st==='form'));i++){g.diveT=9;g.bolts=[];s.advance(1/120)}}"""
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    for name, (w, h) in SIZES.items():
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True, is_mobile=True)
+        page = ctx.new_page(); errs = []
+        page.on('pageerror', lambda e: errs.append(str(e)))
+        page.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+        shot = lambda n: out and page.screenshot(path=f'{out}/{name}-{n}.png')
+        page.goto(url); page.wait_for_timeout(500)
+        page.evaluate("()=>{for(let i=0;i<900;i++)swarmlight.advance(1/120)}"); page.wait_for_timeout(60); shot('title')
+        page.tap('#play')
+        assert page.evaluate("swarmlight.mode") == 'play'
+        cdp = ctx.new_cdp_session(page)
+        touch = lambda t, x=0: cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x, 'y': h - 40}]})
+        page.wait_for_timeout(1900)
+        x0 = page.evaluate("swarmlight.g.ship.x")
+        touch('touchStart', w / 2)
+        for i in range(8): touch('touchMove', w / 2 + i * 8)
+        page.wait_for_timeout(400)
+        x1, fired = page.evaluate("[swarmlight.g.ship.x, swarmlight.g.fired]")
+        assert x1 > x0 + 40, (x0, x1); assert fired > 0
+        touch('touchEnd')
+        page.evaluate(SETTLE); page.wait_for_timeout(60); shot('swarm')
+        page.tap('#pause'); assert page.evaluate("swarmlight.mode") == 'paused'; shot('paused')
+        t = page.evaluate("swarmlight.g.t"); page.wait_for_timeout(200); assert page.evaluate("swarmlight.g.t") == t
+        page.tap('#resume')
+        page.evaluate("""async()=>{const {dive}=await import('/src/sim.js'),s=swarmlight,g=s.g;const q=g.foes.find(f=>f.kind==='queen');dive(g,q,true);
+          g.foes.filter(f=>f.kind==='moth').slice(2,4).forEach(f=>dive(g,f));
+          for(let i=0;i<500&&!(q.st==='beam'&&q.beam>1);i++){g.diveT=9;g.ship.inv=9;s.advance(1/120)}g.ship.inv=0}"""); page.wait_for_timeout(30); shot('beam')
+        page.evaluate("()=>{const g=swarmlight.g;g.foes.forEach(f=>{if(f.st==='snare')f.st='home'});g.ship.up=true;g.ship.inv=0;g.ship.twin=true;g.bolts=[{x:120,y:g.shipY-60,vx:0,vy:9}];g.score=24680;g.lives=1}"); page.wait_for_timeout(50); shot('twin')
+        page.evaluate("()=>{const g=swarmlight.g;g.lives=0;g.ship.up=false;g.ship.back=0}"); page.wait_for_timeout(1400)
+        assert page.evaluate("swarmlight.mode") == 'over'; shot('over')
+        page.tap('#again'); assert page.evaluate("[swarmlight.mode, swarmlight.g.score]") == ['play', 0]
+        ms = page.evaluate("()=>{const t=performance.now();for(let i=0;i<60;i++)swarmlight.paintFrame();return (performance.now()-t)/60}")
+        page.reload(); page.wait_for_timeout(200); assert page.inner_text('#best') == '24,680'
+        assert not errs, errs
+        print(name, 'ok', f'{ms:.1f} ms a frame')
+        ctx.close()
+    b.close()
