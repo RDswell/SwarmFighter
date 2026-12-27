@@ -1,4 +1,4 @@
-# Swarmlight: plan
+# SwarmFighter: plan
 
 *Working title.* One thumb, one ship, and a glowing swarm that never flies the same way twice.
 

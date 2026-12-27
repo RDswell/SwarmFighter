@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Swarmlight</title>
-<meta name="claude:search" content="Swarmlight is an arcade space shooter for iPhone, in the tradition of the fixed-screen swarm shooters of the 1980s. Drag to fly a small ship while glowing mites, moths and queens swoop into formation and dive. Rescue a snared ship to fly two side by side. Sunset skies over a lamplit planet.">
+<title>SwarmFighter</title>
+<meta name="claude:search" content="SwarmFighter is an arcade space shooter for iPhone, in the tradition of the fixed-screen swarm shooters of the 1980s. Drag to fly a small ship while glowing mites, moths and queens swoop into formation and dive. Rescue a snared ship to fly two side by side. Sunset skies over a lamplit planet.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#04232b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Swarmlight">
+<meta name="apple-mobile-web-app-title" content="SwarmFighter">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -36,7 +36,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #say h2{font-size:36px}#say p{margin:6px 0 0;font-size:18px}
 .sheet{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 22px)}
 #title{justify-content:flex-end;background:linear-gradient(#0000 38%,#021519d9 74%)}
-#title h1{font-size:min(13.6vw,56px);text-shadow:0 4px 0 #a02c43,0 10px 30px #0009}
+#title h1{font-size:min(11.2vw,48px);text-shadow:0 4px 0 #a02c43,0 10px 30px #0009}
 #title p{margin:12px 0 20px;max-width:19em;text-wrap:balance}
 #paused,#over{justify-content:center;background:#021519d0}
 .sheet h2{font-size:34px}
@@ -52,13 +52,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <body>
 <div id="safe"></div>
 <main id="stage">
-  <canvas id="game" aria-label="Swarmlight game"></canvas>
+  <canvas id="game" aria-label="SwarmFighter game"></canvas>
   <div id="hud" hidden>
     <div class="row"><span id="score">0</span><span class="side"><span id="lives" role="img"></span><span id="stageNo"></span><button id="pause" aria-label="Pause"><i></i></button></span></div>
     <div id="say" role="status" hidden><h2 id="say1"></h2><p id="say2"></p></div>
   </div>
   <section id="title" class="sheet">
-    <h1>Swarmlight</h1>
+    <h1>SwarmFighter</h1>
     <p>Hold and drag anywhere to fly and fire. Hold the swarm off your world.</p>
     <button id="play" class="go">Play</button>
     <div class="pair"><span>Best <b id="best">0</b></span><button class="sound"></button></div>

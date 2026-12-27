@@ -1,4 +1,4 @@
-# Swarmlight
+# SwarmFighter
 
 An arcade swarm shooter for iPhone, inspired by the fixed-screen space shooters of the early 1980s, with its own
 name, creatures, art and sound. It runs in Safari and can be added to the Home Screen.

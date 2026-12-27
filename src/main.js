@@ -6,9 +6,9 @@ import { sound, wake, hush, play } from './sound.js';
 const $ = (id) => document.getElementById(id);
 const cv = $('game'), c = cv.getContext('2d', { alpha: false });
 const DT = 1 / 120;
-const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem('swarmlight.' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('swarmlight.' + k, JSON.stringify(v)); } catch { /* private browsing */ } },
+const store = { // the game was first called Swarmlight; scores saved then still count
+  get(k, d) { try { return JSON.parse(localStorage.getItem('swarmfighter.' + k) ?? localStorage.getItem('swarmlight.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('swarmfighter.' + k, JSON.stringify(v)); } catch { /* private browsing */ } },
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -176,6 +176,6 @@ let ft; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(() 
 fit(); demo(); label(); show('title');
 requestAnimationFrame(frame);
 // tests look in here
-window.swarmlight = { get g() { return g; }, get mode() { return mode; }, get want() { return want; }, set game(v) { g = v; }, newGame, advance, paintFrame };
+window.swarmfighter = { get g() { return g; }, get mode() { return mode; }, get want() { return want; }, set game(v) { g = v; }, newGame, advance, paintFrame };
 
 if ('serviceWorker' in navigator && self === self.top && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
