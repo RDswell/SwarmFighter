@@ -124,14 +124,14 @@ function bubble(c, b, t) {
   c.restore();
 }
 // what you are carrying, under the score
-function rack(c, g) {
-  const s = g.ship; let x = 23;
+function rack(c, g, left) {
+  const s = g.ship, dir = left ? -1 : 1; let x = left ? W - 23 : 23;
   for (const [k, n] of [[s.gun, s.gunLv], ['side', s.side], ['missile', s.missile]]) {
     if (!n) continue;
     c.save(); c.translate(x, g.top + 8); c.scale(0.8, 0.8); badge(c, k); c.restore();
     c.fillStyle = COLORS[k];
     for (let i = 0; i < n; i++) oval(c, x + (i - (n - 1) / 2) * 5, g.top + 20, 1.6, 1.6);
-    x += 24;
+    x += 24 * dir;
   }
 }
 
@@ -217,7 +217,7 @@ export function draw(c, g, fx, bg, calm, demo) {
     c.restore();
   }
   for (const b of g.bubbles) bubble(c, b, g.t);
-  if (!demo) rack(c, g);
+  if (!demo) rack(c, g, fx.left);
   for (const b of g.bolts) {
     stamp(c, glow('#ff4d3d'), b.x, b.y, 0, 0.5);
     c.fillStyle = '#3a0618'; oval(c, b.x, b.y, 5.8, 7.6);

@@ -77,6 +77,15 @@ for (const [kind, secs] of [['laser', 3], ['spread', 3], ['side', 3], ['missile'
   assert.ok(g.foes.length < plain.foes.length, kind + ' beats the plain gun: ' + g.foes.length + ' against ' + plain.foes.length);
 }
 
+// losing a queen makes the swarm hold back, then settle again
+{
+  const g = newGame(); settle(g); g.diveT = 0.05; g.nextDrop = 99;
+  const q = g.foes.find((f) => f.kind === 'queen'), n = g.foes.find((f) => f.kind === 'moth'), y = n.y;
+  q.hp = 1; g.shots.push({ x: q.x, y: q.y }); step(g, DT, {}); assert.ok(g.flinch > 1);
+  let moved = 0; for (let i = 0; i < 1 / DT; i++) { step(g, DT, {}); moved = Math.max(moved, Math.abs(n.y - y)); assert.ok(!g.foes.some((f) => f.diving), 'nobody dives'); }
+  assert.ok(moved > 2, 'they shrink away'); run(g, 0.3); assert.equal(g.flinch, 0);
+}
+
 // doing nothing loses
 { const g = newGame(); run(g, 240); assert.equal(g.phase, 'over', 'idle player loses'); }
 
@@ -104,4 +113,18 @@ for (let seed = 1; seed <= 24; seed++) {
 console.table(res);
 assert.ok(res.every((r) => r.slow < 240), 'no stage gets stuck');
 assert.ok(res.filter((r) => r.stage >= 3).length > 12, 'most games pass stage 2');
+
+// a beginner: slow to react, shaky aim, only looks a few times a second
+const first = [];
+for (let seed = 1; seed <= 60; seed++) {
+  const g = newGame({ seed, H: 780 }); let tick = 0, inp = {}, r = seed * 7919;
+  while (g.phase !== 'over' && g.t < 900) {
+    if (tick++ % 42 === 0) { inp = bot(g); r = (r * 16807) % 2147483647; inp.x += ((r / 2147483647) - 0.5) * 90; }
+    step(g, DT, inp); g.ev.length = 0;
+  }
+  first.push(g.stage);
+}
+const reach3 = first.filter((s) => s >= 3).length / first.length;
+console.log('beginner stages', first.sort((a, b) => a - b).join(' '), '- reaches stage 3 in', Math.round(reach3 * 100) + '% of games');
+assert.ok(1 - (1 - reach3) ** 3 > 0.85, 'a beginner should usually reach stage 3 within three tries');
 console.log('all good');

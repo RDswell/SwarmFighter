@@ -20,6 +20,9 @@ with sync_playwright() as p:
         shot = lambda n: out and page.screenshot(path=f'{out}/{name}-{n}.png')
         page.goto(url); page.wait_for_timeout(500)
         page.evaluate("()=>{for(let i=0;i<900;i++)swarmfighter.advance(1/120)}"); page.wait_for_timeout(60); shot('title')
+        page.tap('#title .settings'); page.tap('[data-set=drag][value=fast]'); page.tap('[data-set=hand][value=left]'); shot('settings')
+        assert page.evaluate("[swarmfighter.mode, localStorage['swarmfighter.drag']]") == ['settings', '"fast"']
+        page.tap('#done'); assert page.evaluate("swarmfighter.mode") == 'title'
         page.tap('#play')
         assert page.evaluate("swarmfighter.mode") == 'play'
         cdp = ctx.new_cdp_session(page)
@@ -36,6 +39,8 @@ with sync_playwright() as p:
         page.evaluate(SETTLE); page.wait_for_timeout(60); shot('swarm')
         page.tap('#pause'); assert page.evaluate("swarmfighter.mode") == 'paused'; shot('paused')
         t = page.evaluate("swarmfighter.g.t"); page.wait_for_timeout(200); assert page.evaluate("swarmfighter.g.t") == t
+        page.tap('#paused .settings'); page.tap('[data-set=hand][value=right]'); page.tap('#done')
+        assert page.evaluate("[swarmfighter.mode, swarmfighter.g.t]") == ['paused', t]
         page.tap('#resume')
         page.evaluate("""async()=>{const {dive}=await import('/src/sim.js'),s=swarmfighter,g=s.g;const q=g.foes.find(f=>f.kind==='queen');dive(g,q,true);
           g.foes.filter(f=>f.kind==='moth').slice(2,4).forEach(f=>dive(g,f));

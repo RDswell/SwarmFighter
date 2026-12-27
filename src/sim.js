@@ -2,6 +2,7 @@
 // tests and the title screen's demo player run exactly what you play.
 export const W = 360;
 export const SHOT_SPEED = 640;
+export const FLINCH = 1.1; // seconds the swarm holds back after losing a queen
 export const CLIMB = 150; // how far above its resting line the ship can fly
 // upgrades and how far each can grow. Spread and laser share one slot: the ship's nose.
 export const UPGRADES = { side: 2, spread: 3, laser: 3, missile: 3 };
@@ -96,7 +97,7 @@ export function newGame({ H = 720, top = 60, bottom = 112, seed = 1, stage = 1 }
   const g = {
     H, top, bottom, shipY: H - bottom, seed, t: 0, stage: stage - 1, score: 0, lives: 3, nextLife: 20000,
     ship: { x: W / 2, y: H - bottom, up: true, twin: false, inv: 0, back: 0, cool: 0, side: 0, missile: 0, gun: '', gunLv: 0, load: 1 },
-    foes: [], shots: [], missiles: [], bubbles: [], nextDrop: 7, bolts: [], freed: null, ev: [], phase: 'intro', pt: 0,
+    foes: [], shots: [], missiles: [], bubbles: [], nextDrop: 7, flinch: 0, scare: null, brave: 0, bolts: [], freed: null, ev: [], phase: 'intro', pt: 0,
     fired: 0, hits: 0, paradeHits: 0, id: 0, diveT: 0, settle: 0,
   };
   nextStage(g);
@@ -244,7 +245,13 @@ function moveMissiles(g, dt) {
 const emit = (g, e, o) => g.ev.push({ e, ...o });
 export function slotPos(g, f) {
   const k = 1 + Math.sin(g.t * 1.5) * 0.035 * g.settle;
-  return [W / 2 + f.slot.x * k + Math.sin(g.t * 0.8) * 13, g.top + 26 + f.slot.y * (1 + (k - 1) * 1.4)];
+  let x = W / 2 + f.slot.x * k + Math.sin(g.t * 0.8) * 13, y = g.top + 26 + f.slot.y * (1 + (k - 1) * 1.4);
+  if (g.flinch > 0 && g.scare) { // shrink away from where a queen fell
+    const dx = x - g.scare.x, dy = y - g.scare.y, d = Math.hypot(dx, dy) || 1;
+    const push = (Math.sin(Math.PI * (g.flinch / FLINCH) ** 2) * 900) / (d + 60);
+    x += (dx / d) * push + Math.sin(g.t * 60 + f.id) * push * 0.1; y += (dy / d) * push * 0.6;
+  }
+  return [clamp(x, 14, W - 14), y];
 }
 const guns = (g) => (g.ship.twin ? [g.ship.x - 13, g.ship.x + 13] : [g.ship.x]);
 function addScore(g, n) {
@@ -264,9 +271,10 @@ const heading = (vx, vy) => Math.atan2(-vx, vy);
 
 function shoot(g, f) {
   const max = Math.min(16, 3 + Math.floor(g.stage / 2 + might(g) / 2));
-  if (g.bolts.length >= max || f.y > g.ship.y - 110 || f.y < 0 || !g.ship.up) return;
-  const v = Math.min(340, 175 + g.stage * 9 + might(g) * 4);
-  g.bolts.push({ x: f.x, y: f.y + 8, vx: clamp(((g.ship.x - f.x) / (g.ship.y - f.y)) * v * 0.7, -75, 75), vy: v });
+  if (g.bolts.length >= max || f.y > g.ship.y - 110 || f.y < 0 || !g.ship.up || g.flinch > 0) return;
+  const fan = g.stage >= 8 && f.kind === 'queen' ? [-55, 0, 55] : g.stage >= 12 && f.kind === 'moth' ? [-32, 32] : [0]; // later, queens and moths fire several
+  const v = Math.min(360, 175 + g.stage * 9 + might(g) * 7);
+  for (const o of fan) g.bolts.push({ x: f.x, y: f.y + 8, vx: clamp(((g.ship.x - f.x) / (g.ship.y - f.y)) * v * 0.7, -75, 75) + o, vy: v });
   emit(g, 'bolt', { x: f.x });
 }
 
@@ -315,6 +323,7 @@ function killFoe(g, f) {
   if (--g.nextDrop <= 0 && !g.bubbles.length) dropBubble(g, f.x, f.y);
   const pts = g.phase === 'play' && isParade(g.stage) ? 100 : KINDS[f.kind].score * (f.diving || f.st === 'path' ? 2 : 1) * (f.captive ? 3 : 1);
   if (isParade(g.stage)) g.paradeHits++;
+  else if (f.kind === 'queen' && g.foes.length && g.t > g.brave) { g.brave = g.t + 9; g.flinch = FLINCH; g.scare = { x: f.x, y: f.y }; emit(g, 'flinch'); }
   addScore(g, pts);
   emit(g, 'boom', { x: f.x, y: f.y, kind: f.kind, pts: f.diving || f.captive ? pts : 0 });
   if (f.captive) { g.freed = { x: f.x, y: f.y - 24, a: 0 }; emit(g, 'freed'); }
@@ -334,7 +343,7 @@ function loseShip(g) {
 
 // ---------- one tick. input: { x, y: where the ship should go, fire: true/false } ----------
 export function step(g, dt, input) {
-  g.t += dt; g.pt += dt;
+  g.t += dt; g.pt += dt; g.flinch = Math.max(0, g.flinch - dt);
   const s = g.ship;
   if (g.phase === 'over') { moveFoes(g, dt); moveShots(g, dt); return; }
   if (g.phase === 'intro' && g.pt > 1.7) { g.phase = 'play'; g.pt = 0; }
@@ -374,9 +383,9 @@ export function step(g, dt, input) {
     const settled = g.foes.every((f) => f.st !== 'wait' && !(f.st === 'path' && !f.diving));
     if (!isParade(g.stage)) {
       if (settled) g.settle = Math.min(1, g.settle + dt);
-      if (settled && s.up && (g.diveT -= dt) <= 0) {
+      if (settled && s.up && !g.flinch && (g.diveT -= dt) <= 0) {
         chooseDive(g);
-        g.diveT = Math.max(0.22, 1.75 - g.stage * 0.09 - might(g) * 0.07) * (g.foes.length < 8 ? 0.6 : 1) * (0.7 + rnd(g) * 0.6);
+        g.diveT = Math.max(0.16, 1.75 - g.stage * 0.1 - might(g) * 0.1) * (g.foes.length < 8 ? 0.6 : 1) * (0.7 + rnd(g) * 0.6);
       }
     }
     collide(g);

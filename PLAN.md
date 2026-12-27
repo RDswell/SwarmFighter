@@ -31,16 +31,15 @@ Each step ends with something you can play. Play it, say what felt good or bad, 
 - [x] Side guns, spread shot, laser and homing missiles, each with levels
 - [x] Tougher, fiercer enemies to match a stronger ship
 
-### Step 3: feel (0.3)
+### Step 3: feel (done, version 0.3)
 
-Play on a real iPhone and tune it before adding more creatures.
+- [x] Early difficulty tuned with a simulated beginner
+- [x] A choice of drag speed, and left- or right-handed pause button
+- [x] Music that speeds up as the swarm thins out
+- [x] Bigger moments: a slow-motion beat on a rescue, a swarm that flinches when a queen falls
 
-- [ ] Tune drag speed, fire rate and early difficulty from your notes
-- [ ] A choice of drag speed, and left- or right-handed pause button
-- [ ] Music that speeds up as the swarm thins out
-- [ ] Bigger moments: a slow-motion beat on a rescue, a swarm that flinches when a queen falls
-
-**Done when:** a first-time player reaches stage 3 within three tries.
+**Goal:** a first-time player reaches stage 3 within three tries. The simulated beginner does so in about 3 of 4 single
+games. Still to check with real people on a real iPhone; notes from play are welcome at every step.
 
 ### Step 4: the Flare, our own twist (0.4)
 
@@ -93,7 +92,8 @@ With no upgrades. Each upgrade level adds a little more to all three.
 | Longest wait between dives, before chance | 1.7 s | 1.3 s | 0.9 s |
 
 Shells thicken too: queens every 3 stages, moths and mites every 5. In 24 test games the demo player lasted from about
-1 to 7 minutes and reached between stage 2 and stage 31.
+1 to 10 minutes and reached between stage 2 and stage 34. From stage 8 queens fire three shots at once, and from stage 12
+moths fire two.
 
 ## Questions for you
 

@@ -1,7 +1,7 @@
 import { W, CLIMB, UPGRADES, newGame, step, resize, isParade } from './sim.js';
 import { bot } from './bot.js';
 import { prepare, sky, draw, COLORS, SKIES } from './art.js';
-import { sound, wake, hush, play } from './sound.js';
+import { sound, wake, hush, play, music } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const cv = $('game'), c = cv.getContext('2d', { alpha: false });
@@ -14,8 +14,11 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let g, mode = 'title', scale = 1, H = 720, top = 60, bottom = 112, bg, bgKey = '';
 let want = W / 2, wantY = 0, best = store.get('best', 0), last = 0, left = 0, demoIn = {}, tick = 0;
-const fx = { bits: [], words: [], shake: 0, lean: 0 };
-sound.on = store.get('sound', true);
+const fx = { bits: [], words: [], shake: 0, lean: 0, slow: 0, left: false };
+const DRAG = { slow: 1, normal: 1.35, fast: 1.8 };
+let drag = store.get('drag', 'normal'), hand = store.get('hand', 'right'), back = 'title';
+if (!DRAG[drag]) drag = 'normal';
+sound.on = store.get('sound', true); sound.music = store.get('music', true);
 
 // ---------- fit the screen, clear of the notch and the home bar ----------
 function fit() {
@@ -42,16 +45,18 @@ function backdrop() {
 function show(m) {
   mode = m;
   document.body.dataset.mode = m;
-  for (const id of ['title', 'paused', 'over']) $(id).hidden = id !== m;
-  $('hud').hidden = m === 'title';
+  for (const id of ['title', 'paused', 'over', 'settings']) $(id).hidden = id !== m;
+  $('hud').hidden = onTitle();
   $('best').textContent = best.toLocaleString();
   if (m !== 'play') $('say').hidden = true;
 }
+const onTitle = () => mode === 'title' || (mode === 'settings' && back === 'title');
+const frozen = () => mode === 'paused' || (mode === 'settings' && back === 'paused');
 const world = () => ({ H, top, bottom, seed: (Math.random() * 1e9) | 0 });
 function demo() { g = newGame({ ...world(), stage: 1 }); g.phase = 'play'; fx.bits = []; fx.words = []; }
 function start() {
   wake();
-  g = newGame(world()); want = g.ship.x; wantY = g.ship.y; held = null; left = 0;
+  g = newGame(world()); want = g.ship.x; wantY = g.ship.y; held = null; left = 0; fx.slow = 0;
   fx.bits = []; fx.words = [];
   show('play'); say('Stage 1', 'Drag to fly: up, down, left, right'); play({ e: 'start' }); hud();
 }
@@ -89,15 +94,15 @@ cv.addEventListener('pointerdown', (e) => {
 });
 cv.addEventListener('pointermove', (e) => {
   if (!held || e.pointerId !== held.id) return;
-  want = Math.max(14, Math.min(W - 14, want + ((e.clientX - held.x) / scale) * 1.35));
-  wantY = Math.max(g.shipY - CLIMB, Math.min(g.shipY, wantY + ((e.clientY - held.y) / scale) * 1.35));
+  want = Math.max(14, Math.min(W - 14, want + ((e.clientX - held.x) / scale) * DRAG[drag]));
+  wantY = Math.max(g.shipY - CLIMB, Math.min(g.shipY, wantY + ((e.clientY - held.y) / scale) * DRAG[drag]));
   held.x = e.clientX; held.y = e.clientY;
 });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, (e) => { if (held?.id === e.pointerId) held = null; });
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) cv.addEventListener(n, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' || e.key === 'p') { if (!e.repeat) mode === 'play' ? pause() : mode === 'paused' && resume(); return; }
+  if (e.key === 'Escape' || e.key === 'p') { if (!e.repeat) mode === 'play' ? pause() : mode === 'paused' ? resume() : mode === 'settings' && show(back); return; }
   if (mode === 'play' && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's', ' '].includes(e.key)) { keys.add(e.key); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => keys.delete(e.key));
@@ -105,8 +110,23 @@ addEventListener('blur', () => keys.clear());
 
 $('play').onclick = start; $('again').onclick = start; $('resume').onclick = resume; $('pause').onclick = pause;
 $('quit').onclick = $('home').onclick = () => { if (g.score > best) store.set('best', (best = g.score)); demo(); show('title'); };
-function label() { document.querySelectorAll('.sound').forEach((b) => { b.textContent = sound.on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', sound.on); }); }
-document.querySelectorAll('.sound').forEach((b) => (b.onclick = () => { sound.on = !sound.on; store.set('sound', sound.on); label(); sound.on ? wake() : hush(); }));
+// ---------- settings: each choice saves itself ----------
+const choices = {
+  drag: [() => drag, (v) => (drag = v)],
+  hand: [() => hand, (v) => (hand = v)],
+  music: [() => (sound.music ? 'on' : 'off'), (v) => (sound.music = v === 'on')],
+  sound: [() => (sound.on ? 'on' : 'off'), (v) => { sound.on = v === 'on'; if (sound.on) { wake(); setTimeout(() => play({ e: 'power', level: 3 }), 60); } else hush(); }],
+};
+function label() {
+  document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', choices[b.dataset.set][0]() === b.value));
+  document.body.dataset.hand = hand; fx.left = hand === 'left';
+}
+document.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => {
+  const k = b.dataset.set; choices[k][1](b.value);
+  store.set(k, k === 'music' ? sound.music : k === 'sound' ? sound.on : b.value); label();
+}));
+document.querySelectorAll('.settings').forEach((b) => (b.onclick = () => { back = mode; show('settings'); }));
+$('done').onclick = () => show(back);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); hush(); } });
 
 // ---------- sparks and words ----------
@@ -132,6 +152,7 @@ function events(real) {
       fx.words.push({ x: Math.max(80, Math.min(W - 80, e.x)), y: e.y - 26, text: e.level ? NAMES[e.kind] + (top ? ' max' : e.level > 1 ? ' ' + e.level : '') : '1000', life: 1.3 });
     }
     if (!real) continue;
+    if (e.e === 'freed') { fx.slow = 0.7; sparks(g.freed?.x ?? W / 2, g.freed?.y ?? H / 3, '#8ff5ec', calm ? 6 : 22, 190); }
     if (e.e === 'bubble' && !taught) { taught = true; store.set('bubbles', true); say('Catch the bubble', 'It upgrades your ship', 2.4); }
     if (e.e === 'snared') say('Snared!', 'Hit the queen that has your ship', 2.6);
     if (e.e === 'freed') say('Ship freed!');
@@ -163,7 +184,7 @@ function advance(dt) {
       if (g.stage !== was) say(isParade(g.stage) ? 'Parade' : 'Stage ' + g.stage, isParade(g.stage) ? 'They won\'t shoot. Hit all 40!' : '');
       events(true);
       if (g.phase === 'over' && g.pt > 0.9) finish();
-    } else { events(false); if (mode === 'title' && g.phase === 'over') demo(); }
+    } else { events(false); if (onTitle() && g.phase === 'over') demo(); }
   }
   for (const p of fx.bits) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2.5; p.vy *= 1 - dt * 2.5; p.a += dt * 5; }
   fx.bits = fx.bits.filter((p) => p.life > 0);
@@ -172,15 +193,27 @@ function advance(dt) {
   fx.shake = Math.max(0, fx.shake - dt * 2.2);
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').hidden = true;
 }
+// how frantic the music is: rises as the swarm thins, and a little with each stage
+function energy() {
+  if (isParade(g.stage)) return 0.5;
+  const thin = g.phase === 'play' ? 1 - g.foes.length / 38 : 0;
+  return Math.min(1, thin * 0.85 + Math.min(0.25, g.stage * 0.02));
+}
 function paintFrame() {
   backdrop();
   const k = cv.width / W, s = fx.shake * fx.shake * 7;
   c.setTransform(k, 0, 0, k, (Math.random() - 0.5) * s * k, (Math.random() - 0.5) * s * k);
-  draw(c, g, fx, bg, calm, mode === 'title');
+  draw(c, g, fx, bg, calm, onTitle());
 }
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-  if (mode !== 'paused') { advance(dt); paintFrame(); if (mode === 'play') hud(); }
+  if (!frozen()) {
+    // a rescue plays out in slow motion, then eases back to full speed
+    fx.slow = Math.max(0, fx.slow - dt);
+    advance(dt * (1 - 0.75 * Math.min(1, fx.slow * 3))); paintFrame(); if (mode === 'play') hud();
+  }
+  const parade = isParade(g.stage);
+  music(mode === 'play' && g.phase !== 'over' ? (parade ? 'parade' : 'swarm') : '', energy());
   requestAnimationFrame(frame);
 }
 
@@ -188,6 +221,6 @@ let ft; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(() 
 fit(); demo(); label(); show('title');
 requestAnimationFrame(frame);
 // tests look in here
-window.swarmfighter = { get g() { return g; }, get mode() { return mode; }, get want() { return want; }, set game(v) { g = v; }, newGame, advance, paintFrame };
+window.swarmfighter = { get g() { return g; }, get mode() { return mode; }, get want() { return want; }, get fx() { return fx; }, energy, set game(v) { g = v; }, newGame, advance, paintFrame };
 
 if ('serviceWorker' in navigator && self === self.top && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
