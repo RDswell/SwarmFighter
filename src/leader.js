@@ -1,119 +1,120 @@
-// The Swarm Leader, drawn in layers so the wings can beat, the core can glow and the armour can crack.
+// The Swarm Leader: a command ship, drawn in layers so its wings can shift, its engines burn and its hull break open.
 const TAU = Math.PI * 2;
-const CALM = { deep: '#0b1440', mid: '#2a3fb0', edge: '#38dcd6', vein: '#a9fff4', rim: '#e6fffb', eye: '#8ffcff', core: '#8ffcff' };
-const ANGRY = { deep: '#2a0626', mid: '#a01f5c', edge: '#ff8a3d', vein: '#ffe08a', rim: '#fff3d0', eye: '#ff4030', core: '#ffb14d' };
+const CALM = { light: '#7ff6ff', soft: '#d8fdff', flame: '#5fd8ff', air: '#3aa8ff' };
+const ANGRY = { light: '#ff6a2c', soft: '#ffe3a0', flame: '#ff9a3a', air: '#ff5a2c' };
+const DARK = '#131a3d';
 const oval = (x, cx, cy, rx, ry, a = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, a, 0, TAU); x.fill(); };
+const poly = (x, p) => { x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.closePath(); };
 const both = (x, f) => { for (const m of [1, -1]) { x.save(); x.scale(m, 1); f(); x.restore(); } };
-function gold(x, x0, y0, x1, y1) {
+function shade(x, x0, y0, x1, y1, stops) {
   const g = x.createLinearGradient(x0, y0, x1, y1);
-  g.addColorStop(0, '#fff6c8'); g.addColorStop(0.3, '#ffd257'); g.addColorStop(0.65, '#d98a1c'); g.addColorStop(1, '#8a4a0e');
+  stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
   return g;
 }
-
-// ---------- wings: the right-hand one, hinged at 0,0 ----------
-const UPPER = new Path2D('M0 0C10-34 46-62 80-50C85-41 80-34 73-29C77-22 73-14 65-12C66-4 58 2 49 0C44 8 34 11 24 9C14 9 5 7 0 5Z');
-const LOWER = new Path2D('M0 0C18 0 46 8 54 25C54 32 49 35 44 35C46 43 40 49 33 47C32 56 24 58 19 51C10 42 2 22 0 8Z');
-function wing(x, shape, p, veins, spot) {
-  const g = x.createRadialGradient(4, 0, 4, 8, 0, 88);
-  g.addColorStop(0, p.deep); g.addColorStop(0.5, p.mid); g.addColorStop(0.86, p.edge); g.addColorStop(1, p.rim);
-  x.fillStyle = g; x.fill(shape);
-  x.save(); x.clip(shape);
-  x.fillStyle = '#ffffff16'; x.beginPath(); x.ellipse(34, -40, 60, 22, -0.5, 0, TAU); x.fill(); // sheen
-  x.strokeStyle = p.vein; x.shadowColor = p.vein; x.shadowBlur = 7; x.lineCap = 'round';
-  veins.forEach(([ax, ay, bx, by, w]) => { x.lineWidth = w; x.beginPath(); x.moveTo(2, 2); x.quadraticCurveTo(ax, ay, bx, by); x.stroke(); });
-  x.shadowBlur = 0;
-  const [sx, sy, r] = spot; // a watching eye on every wing
-  x.fillStyle = p.deep; oval(x, sx, sy, r, r * 0.86, -0.5);
-  x.fillStyle = p.rim; oval(x, sx, sy, r * 0.74, r * 0.62, -0.5);
-  x.fillStyle = p.mid; oval(x, sx, sy, r * 0.56, r * 0.48, -0.5);
-  x.fillStyle = p.deep; oval(x, sx + 0.6, sy + 0.6, r * 0.32, r * 0.3); x.fillStyle = '#fff'; oval(x, sx - r * 0.2, sy - r * 0.22, r * 0.14, r * 0.12);
-  x.restore();
-  x.strokeStyle = p.deep; x.lineWidth = 3.4; x.stroke(shape); x.strokeStyle = p.rim; x.lineWidth = 1.5; x.stroke(shape);
+const STEEL = ['#e8f0ff', '#9fb2e6', '#5b6fb4', '#2f3c7c'], GOLD = ['#fff4c0', '#ffd257', '#d98a1c', '#8a4a0e'];
+// a plate: dark outline, metal fill, a bright line along its lit edge
+function plate(x, pts, metal, box) {
+  x.lineJoin = 'round'; poly(x, pts); x.strokeStyle = DARK; x.lineWidth = 3.6; x.stroke(); x.fillStyle = shade(x, ...box, metal); x.fill();
+  x.save(); x.clip(); x.strokeStyle = '#ffffff80'; x.lineWidth = 1.8; poly(x, pts); x.stroke(); x.restore();
 }
-const upper = (x, p) => wing(x, UPPER, p, [[20, -34, 62, -52, 1.6], [26, -24, 78, -42, 1.3], [30, -14, 73, -26, 1.2], [30, -6, 64, -10, 1.2], [22, 2, 48, 1, 1]], [54, -33, 12.5]);
-const lower = (x, p) => wing(x, LOWER, p, [[24, 8, 52, 27, 1.3], [18, 14, 43, 38, 1.2], [10, 18, 31, 49, 1.1], [5, 18, 19, 52, 1]], [35, 28, 8]);
+function lit(x, col, blur, f) { x.save(); x.fillStyle = x.strokeStyle = x.shadowColor = col; x.shadowBlur = blur; f(); x.restore(); }
+const seams = (x, list) => { x.strokeStyle = '#1b255599'; x.lineWidth = 1; for (const [a, b, c, d] of list) { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); } };
 
-// ---------- body: abdomen at the top, crowned head at the bottom, facing you ----------
-function body(x, p, angry) {
-  both(x, () => { // legs
-    x.strokeStyle = '#5a2f0c'; x.lineWidth = 3.4; x.lineCap = x.lineJoin = 'round';
-    for (const [a, b, c, d] of [[20, 2, 27, 13], [21, 10, 25, 24]]) { x.beginPath(); x.moveTo(8, 2); x.lineTo(a, b); x.lineTo(c, d); x.stroke(); }
-    x.strokeStyle = '#ffc64a'; x.lineWidth = 1.2; for (const [a, b, c, d] of [[20, 2, 27, 13], [21, 10, 25, 24]]) { x.beginPath(); x.moveTo(9, 1); x.lineTo(a, b); x.lineTo(c, d); x.stroke(); }
+// ---------- right wing, hinged at 0,0 ----------
+function wing(x, p) {
+  plate(x, [32, -40, 46, -42, 48, -20, 32, -18], ['#8d9bcb', '#4a5896', '#222c60'], [30, 0, 50, 0]); // engine housing
+  plate(x, [0, -13, 28, -21, 58, -39, 79, -46, 81, -26, 74, 4, 62, 27, 58, 9, 45, 2, 26, 9, 0, 13], STEEL, [30, -44, 44, 22]);
+  seams(x, [[16, -17, 20, 10], [30, -21, 34, 6], [45, -30, 47, 3], [60, -39, 60, 8], [20, -4, 74, -18]]);
+  plate(x, [0, -13, 28, -21, 58, -39, 79, -46, 78, -38, 59, -31, 29, -13, 0, -6], GOLD, [20, -40, 30, -8]); // leading edge
+  x.fillStyle = '#26326e'; poly(x, [36, -12, 55, -19, 54, -6, 37, 0]); x.fill(); // vents
+  lit(x, p.light, 6, () => { for (let i = 0; i < 4; i++) { poly(x, [39 + i * 4, -11.6 - i * 1.4, 41 + i * 4, -12.3 - i * 1.4, 41 + i * 4, -4 - i * 0.8, 39 + i * 4, -3.2 - i * 0.8]); x.fill(); } });
+  lit(x, p.light, 7, () => { x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(75, -30); x.lineTo(70, 0); x.lineTo(63.5, 15); x.stroke(); }); // edge light
+  x.fillStyle = p.soft; for (const [a, b] of [[8, 4], [13, 3], [22, 2], [27, 0.6]]) oval(x, a, b, 1.1, 1.1);
+}
+// ---------- right cannon arm, hinged at 0,0 ----------
+function arm(x, p) {
+  plate(x, [18, 30, 25, 30, 24.4, 52, 18.6, 52], ['#c9d4f2', '#6c7cb8', '#29346e'], [18, 0, 25, 0]); // barrel
+  plate(x, [0, -4, 17, 1, 29, 14, 29, 35, 24, 41, 17, 37, 15, 22, 3, 13], STEEL, [6, 0, 30, 34]);
+  plate(x, [17, 1, 29, 14, 29, 24, 22, 19], GOLD, [16, 4, 30, 24]);
+  seams(x, [[15, 22, 29, 27], [8, 0, 10, 16]]);
+  lit(x, p.light, 6, () => { x.fillRect(18.2, 43, 6.6, 1.8); oval(x, 21.4, 52, 2.6, 1.8); oval(x, 23, 32, 1.8, 3); });
+}
+// ---------- hull: engines at the top, nose at the bottom ----------
+function hull(x, p, angry) {
+  both(x, () => { // tail fins and side pods
+    plate(x, [6, -40, 17, -58, 21, -56, 16, -28, 8, -26], GOLD, [6, -56, 20, -28]);
+    plate(x, [10, -22, 21, -17, 23, 4, 17, 17, 10, 14], ['#b9c6ee', '#5b6fb4', '#26326e'], [8, -20, 24, 14]);
+    lit(x, p.light, 5, () => { for (const y of [-11, -5, 1]) x.fillRect(16.4, y, 3.6, 2); });
   });
-  x.fillStyle = '#5a2f0c'; x.beginPath(); x.moveTo(-5, -46); x.lineTo(0, -62); x.lineTo(5, -46); x.fill(); // sting
-  x.fillStyle = '#ffe9a0'; x.beginPath(); x.moveTo(-1.6, -47); x.lineTo(0, -59); x.lineTo(1.6, -47); x.fill();
-  for (let i = 0; i < 5; i++) { // plated abdomen with light between the plates
-    const y = -45 + i * 8, w = 6.5 + i * 1.9 - (i === 4 ? 1.5 : 0);
-    x.fillStyle = '#3d1c08'; oval(x, 0, y + 1.5, w + 1.6, 6.8);
-    x.fillStyle = p.core; x.shadowColor = p.core; x.shadowBlur = 6; oval(x, 0, y + 3.4, w * 0.8, 3.4); x.shadowBlur = 0;
-    x.fillStyle = gold(x, -w, y - 5, w, y + 5); oval(x, 0, y - 0.6, w, 5);
-    x.fillStyle = '#ffffff70'; oval(x, -w * 0.35, y - 3, w * 0.35, 1.1);
-  }
-  both(x, () => { // spiked shoulders
-    x.fillStyle = '#3d1c08'; x.beginPath(); x.moveTo(4, -14); x.quadraticCurveTo(20, -21, 29, -14); x.lineTo(23, -9); x.lineTo(25, 2); x.lineTo(16, 0); x.quadraticCurveTo(13, 9, 4, 11); x.fill();
-    x.fillStyle = gold(x, 6, -18, 22, 6); x.beginPath(); x.moveTo(4, -12.5); x.quadraticCurveTo(18, -18.5, 26, -13.4); x.lineTo(20.6, -9); x.lineTo(22.4, -0.6); x.lineTo(14.6, -2); x.quadraticCurveTo(12, 7, 4, 9); x.fill();
-    x.strokeStyle = '#8a4a0e'; x.lineWidth = 1.1; x.beginPath(); x.moveTo(6, -6); x.quadraticCurveTo(14, -10, 20, -8.6); x.stroke();
+  plate(x, [-9, -50, 9, -50, 15, -34, 17, -8, 14, 14, 10, 34, 4, 48, -4, 48, -10, 34, -14, 14, -17, -8, -15, -34], STEEL, [-12, -46, 12, 44]);
+  for (const a of [-5, 5]) { x.fillStyle = DARK; x.fillRect(a - 3.4, -53, 6.8, 5); } // main engines
+  plate(x, [-6, -42, 6, -42, 9, -26, 6, -15, -6, -15, -9, -26], GOLD, [-8, -42, 8, -16]); // command tower
+  x.fillStyle = DARK; poly(x, [-5.6, -33, 5.6, -33, 7, -26, -7, -26]); x.fill();
+  lit(x, p.soft, 5, () => { for (const a of [-5, -1.6, 1.8]) x.fillRect(a, -31.4, 2.6, 3.6); }); // bridge windows
+  seams(x, [[-15, -14, -9, -12], [15, -14, 9, -12], [-13, 16, 13, 16], [0, 34, 0, 46]]);
+  x.fillStyle = DARK; oval(x, 0, -2, 12.4, 12.4); // reactor
+  x.lineWidth = 3; x.strokeStyle = shade(x, -9, -12, 9, 8, GOLD); x.beginPath(); x.arc(0, -2, 10, 0, TAU); x.stroke();
+  x.fillStyle = '#8a4a0e'; for (let i = 0; i < 8; i++) oval(x, Math.cos((i * TAU) / 8) * 10, -2 + Math.sin((i * TAU) / 8) * 10, 0.9, 0.9);
+  plate(x, [-9.5, 18, 9.5, 18, 8, 32, 3, 45, -3, 45, -8, 32], ['#ffe9a0', '#f0a92c', '#8a4a0e'], [-8, 18, 6, 44]); // armoured nose
+  x.fillStyle = '#26326e'; poly(x, [-1.6, 19, 1.6, 19, 1.2, 44, -1.2, 44]); x.fill();
+  both(x, () => { // slanted sensors, like a scowl
+    x.fillStyle = '#10142e'; poly(x, [1.8, 31, 9, 22, 8.4, 30, 3.6, 35]); x.fill();
+    lit(x, p.light, 8, () => { poly(x, [3, 31, 7.9, 25, 7.5, 29.4, 4, 33]); x.fill(); });
+    x.fillStyle = '#fff'; oval(x, 6.2, 28.6, 1, 1);
   });
-  x.fillStyle = '#3d1c08'; oval(x, 0, -2, 12.6, 14.6); x.fillStyle = gold(x, -10, -14, 9, 12); oval(x, 0, -2, 11, 13);
-  x.fillStyle = '#3d1c08'; x.beginPath(); x.moveTo(0, -12); x.lineTo(6.6, -3); x.lineTo(0, 8); x.lineTo(-6.6, -3); x.fill(); // socket for the core
-  both(x, () => { // horned crown
-    x.fillStyle = '#3d1c08'; x.beginPath(); x.moveTo(5, 20); x.bezierCurveTo(20, 22, 30, 12, 27, -6); x.bezierCurveTo(36, 12, 26, 32, 7, 30); x.fill();
-    x.fillStyle = gold(x, 26, -4, 10, 28); x.beginPath(); x.moveTo(7, 21.5); x.bezierCurveTo(21, 23, 30, 14, 28, 0); x.bezierCurveTo(33, 14, 24, 29, 8, 28); x.fill();
-    x.fillStyle = '#3d1c08'; x.beginPath(); x.moveTo(8, 36); x.bezierCurveTo(16, 40, 13, 51, 4, 53); x.bezierCurveTo(9, 47, 8, 43, 3, 40); x.fill(); // jaws
-    x.fillStyle = '#fff1c2'; x.beginPath(); x.moveTo(8.4, 38); x.bezierCurveTo(13.6, 41, 11.6, 48, 6, 51); x.bezierCurveTo(9.6, 46, 9, 42, 5, 39.6); x.fill();
+  if (angry) lit(x, '#ff8a3d', 6, () => { // torn plating
+    x.lineWidth = 1.6; x.lineCap = x.lineJoin = 'round';
+    for (const l of [[-13, -30, -9, -24, -12, -18], [12, 6, 8, 10, 12, 15], [-12, 14, -7, 17, -9, 23], [4, -48, 8, -43, 6, -38], [17, -12, 13, -7, 16, -1]]) { x.beginPath(); x.moveTo(l[0], l[1]); x.lineTo(l[2], l[3]); x.lineTo(l[4], l[5]); x.stroke(); }
   });
-  x.fillStyle = '#3d1c08'; x.beginPath(); x.moveTo(-14, 19); x.quadraticCurveTo(0, 8, 14, 19); x.quadraticCurveTo(17, 34, 6, 43); x.lineTo(-6, 43); x.quadraticCurveTo(-17, 34, -14, 19); x.fill();
-  x.fillStyle = gold(x, -10, 12, 9, 42); x.beginPath(); x.moveTo(-12.4, 20); x.quadraticCurveTo(0, 10.5, 12.4, 20); x.quadraticCurveTo(15, 33, 5, 41.4); x.lineTo(-5, 41.4); x.quadraticCurveTo(-15, 33, -12.4, 20); x.fill();
-  x.fillStyle = '#8a2a4e'; x.beginPath(); x.moveTo(0, 13); x.lineTo(3.4, 19); x.lineTo(0, 27); x.lineTo(-3.4, 19); x.fill(); x.fillStyle = '#ff9ac0'; x.beginPath(); x.moveTo(0, 14.6); x.lineTo(1.6, 18.6); x.lineTo(-1.8, 18.8); x.fill();
-  both(x, () => { // slanted, burning eyes
-    x.fillStyle = '#1c0710'; x.beginPath(); x.moveTo(2.4, 31.4); x.lineTo(12.6, 22.4); x.quadraticCurveTo(14, 31.6, 6, 35.4); x.fill();
-    x.fillStyle = p.eye; x.shadowColor = p.eye; x.shadowBlur = 8; x.beginPath(); x.moveTo(4.4, 31.4); x.lineTo(11.6, 25); x.quadraticCurveTo(12, 31, 6.4, 33.6); x.fill(); x.shadowBlur = 0;
-    x.fillStyle = '#fff'; oval(x, 8.6, 29, 1.5, 1.2);
-  });
-  if (angry) { // the armour gives way
-    x.strokeStyle = '#ff5a2c'; x.shadowColor = '#ff8a3d'; x.shadowBlur = 5; x.lineWidth = 1.5; x.lineCap = 'round';
-    for (const l of [[-9, -10, -5, -5, -9, 1], [8, 2, 5, 6, 9, 9], [-9, 22, -5, 25, -7, 30], [6, 36, 2, 38, 3, 42], [16, -14, 14, -9, 18, -5], [-3, -40, 1, -36, -2, -31]]) { x.beginPath(); x.moveTo(l[0], l[1]); x.lineTo(l[2], l[3]); x.lineTo(l[4], l[5]); x.stroke(); }
-    x.shadowBlur = 0;
-  }
 }
 
 let art = null;
 export function prepareLeader(sheet) {
-  const air = (x, p) => { // the air around it glows
+  const air = (x, p) => {
     const g = x.createRadialGradient(0, 0, 10, 0, 0, 108);
-    g.addColorStop(0, p.edge + '66'); g.addColorStop(0.55, p.edge + '22'); g.addColorStop(1, p.edge + '00');
+    g.addColorStop(0, p.air + '5c'); g.addColorStop(0.55, p.air + '1e'); g.addColorStop(1, p.air + '00');
     x.fillStyle = g; x.fillRect(-108, -108, 216, 216);
   };
-  const set = (p, angry) => ({ air: sheet(216, (x) => air(x, p)), upper: sheet(180, (x) => upper(x, p)), lower: sheet(130, (x) => lower(x, p)), body: sheet(140, (x) => body(x, p, angry)), p });
-  const white = (z, paint) => sheet(z, (x) => { paint(x); x.shadowBlur = 0; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 9999, 9999); });
-  art = { calm: set(CALM, false), angry: set(ANGRY, true), hit: { upper: white(180, (x) => upper(x, CALM)), lower: white(130, (x) => lower(x, CALM)), body: white(140, (x) => body(x, CALM, false)) } };
+  const set = (p, angry) => ({ p, air: sheet(216, (x) => air(x, p)), wing: sheet(180, (x) => wing(x, p)), arm: sheet(130, (x) => arm(x, p)), hull: sheet(140, (x) => hull(x, p, angry)) });
+  const white = (z, paint) => sheet(z, (x) => { paint(x); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, 9999, 9999); });
+  art = { calm: set(CALM, false), angry: set(ANGRY, true), hit: { wing: white(180, (x) => wing(x, CALM)), arm: white(130, (x) => arm(x, CALM)), hull: white(140, (x) => hull(x, CALM, false)) } };
 }
 
 // charge runs from 0 to 1 just before it fires, so you can see the shots coming
 export function drawLeader(c, f, t, { angry, charge, still }) {
-  const a = angry ? art.angry : art.calm, p = a.p, pace = f.stun > 0 ? 3 : angry ? 11 : 7;
-  const put = (s) => c.drawImage(s.c, -s.size / 2, -s.size / 2, s.size, s.size);
-  const base = c.globalAlpha;
-  c.save(); c.translate(f.x, f.y); c.rotate(f.a);
-  put(a.air);
-  const beat = Math.sin(t * pace), lag = Math.sin(t * pace - 0.9);
-  for (const [part, b, y, turn, fold] of [['lower', lag, 2, 0.1, 0.16], ['upper', beat, -8, 0.15, 0.2]]) {
-    for (const m of [1, -1]) {
-      c.save(); c.scale(m, 1); c.translate(9, y); c.rotate(-b * turn); c.scale(1 - fold * (0.5 + 0.5 * b), 1);
-      put(a[part]);
-      if (f.flash) { c.globalAlpha = base * 0.4; put(art.hit[part]); c.globalAlpha = base; }
-      c.restore();
-    }
+  const a = angry ? art.angry : art.calm, p = a.p, stunned = f.stun > 0, base = c.globalAlpha;
+  const put = (k, glow) => {
+    const s = a[k]; c.drawImage(s.c, -s.size / 2, -s.size / 2, s.size, s.size);
+    if (f.flash && glow) { c.globalAlpha = base * glow; c.drawImage(art.hit[k].c, -s.size / 2, -s.size / 2, s.size, s.size); c.globalAlpha = base; }
+  };
+  const burn = (x, y, w, n) => { // engine flame, trailing behind
+    if (stunned) return;
+    const l = (angry ? 21 : 15) + (still ? 0 : Math.sin(t * 43 + n * 2) * 2.5 + Math.sin(t * 71 + n) * 1.5);
+    c.fillStyle = p.flame; c.globalAlpha = base * 0.75; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w * 0.8, y - l * 0.6, x, y - l); c.quadraticCurveTo(x + w * 0.8, y - l * 0.6, x + w, y); c.fill();
+    c.globalAlpha = base; c.fillStyle = '#fff'; oval(c, x, y - l * 0.2, w * 0.5, l * 0.26);
+  };
+  c.save(); c.translate(f.x, f.y); c.rotate(f.a); c.scale(0.92, 0.94);
+  put('air');
+  burn(-5, -51, 3.6, 0); burn(5, -51, 3.6, 1);
+  const sway = Math.sin(t * (angry ? 2.6 : 1.5)) * 0.035; // the wings shift, and lock forward to fire
+  for (const m of [1, -1]) {
+    c.save(); c.scale(m, 1); c.translate(10, -7); c.rotate(sway + charge * 0.1); burn(39, -40, 5, m + 3); put('wing', 0.45); c.restore();
+    c.save(); c.scale(m, 1); c.translate(9 + charge * 3, 5); c.rotate(-sway * 0.7 - charge * 0.08); put('arm', 0.45); c.restore();
   }
-  put(a.body);
-  if (f.flash) { c.globalAlpha = base * 0.55; put(art.hit.body); c.globalAlpha = base; }
-  // the core in its chest swells with light before it fires
-  const r = 4.6 + Math.sin(t * 5) * 0.6 + charge * 3.4, halo = r * (2.4 + charge * 3.2);
-  const g = c.createRadialGradient(0, -2, 0, 0, -2, halo); g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, p.core); g.addColorStop(1, p.core + '00');
+  put('hull', 0.5);
+  // the reactor swells with light before it fires
+  const r = 5 + (still ? 0 : Math.sin(t * 5) * 0.6) + charge * 3.4, halo = r * (2.2 + charge * 3.2);
+  const g = c.createRadialGradient(0, -2, 0, 0, -2, halo); g.addColorStop(0, '#ffffff'); g.addColorStop(0.32, p.light); g.addColorStop(1, p.light + '00');
   c.fillStyle = g; c.fillRect(-halo, -2 - halo, halo * 2, halo * 2);
   if (charge > 0 && !still) for (let i = 0; i < 7; i++) { // sparks drawn in
     const k = (t * 2.2 + i / 7) % 1, an = i * 2.4 + t, d = 46 * (1 - k);
-    c.globalAlpha = base * charge * k; c.fillStyle = p.rim; oval(c, Math.cos(an) * d, -2 + Math.sin(an) * d, 1.8, 1.8);
+    c.globalAlpha = base * charge * k; c.fillStyle = p.soft; oval(c, Math.cos(an) * d, -2 + Math.sin(an) * d, 1.8, 1.8);
+  }
+  if (angry && !still) for (const [x, y, n] of [[-52, -14, 0], [30, -12, 1.7], [-9, 20, 3.1]]) { // small fires and smoke
+    for (let i = 0; i < 4; i++) {
+      const k = (t * 0.9 + n + i / 4) % 1;
+      c.globalAlpha = base * (1 - k) * 0.8; c.fillStyle = k < 0.18 ? '#fff0b0' : k < 0.6 ? '#ff7a1c' : '#4a3a48'; oval(c, x + Math.sin(n * 9 + i * 2 + t * 2) * 4 * k, y - k * 24, 2.6 + k * 4, 2.6 + k * 4);
+    }
   }
   c.restore();
 }

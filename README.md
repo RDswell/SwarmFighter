@@ -3,7 +3,7 @@
 An arcade swarm shooter for iPhone, inspired by the fixed-screen space shooters of the early 1980s, with its own
 name, creatures, art and sound. It runs in Safari and can be added to the Home Screen.
 
-**Version 0.6.1.** Steps 1 to 6 of [PLAN.md](PLAN.md) are done.
+**Version 0.6.2.** Steps 1 to 6 of [PLAN.md](PLAN.md) are done.
 
 ## How to play
 
@@ -38,12 +38,12 @@ Scores, goals and settings are kept on your phone, in the browser. Clearing Safa
 
 | | First seen | What to know |
 |---|---|---|
-| Mite, moth, queen | Stage 1 | Queens take two hits and may snare your ship |
+| Mite, raider, queen | Stage 1 | Raiders are small fighter craft. Queens take two hits and may snare your ship |
 | Beetle | Stage 3 | Its shield stops shots from the front. Hit it from the side as it turns, use a laser or missile, or break the shield with six hits |
 | Splitter (striped mite) | Stage 5 | Bursts into two little ones that dive at once |
 | Wisp | Stage 9 | Shots pass through it while it is faded |
 | Ember | Stage 13 | Bursts into sparks when hit, unless a Flare has stunned it |
-| The Swarm Leader | Stage 8 | Its core glows just before it fires a fan of shots. Below half health it turns red and speeds up |
+| The Swarm Leader | Stage 8 | A command ship. Its reactor glows just before it fires a fan of shots. Below half health it catches fire and speeds up |
 | The Long Worm | Stage 16 | Shoot away the body, then the head. It speeds up as it shrinks |
 | The Lantern | Stage 24 | Guarded by four orbs that block your shots |
 

@@ -86,7 +86,7 @@ for (const [kind, secs] of [['laser', 3], ['spread', 3], ['side', 3], ['missile'
   const d = g.foes.find((f) => f.kind === 'mite'); dive(g, d); hit(d); assert.equal(g.lamp, 1);
   step(g, DT, { flare: true }); assert.ok(!g.flare, 'needs a full lamp');
   g.lamp = LAMP; const m = g.foes.find((f) => f.kind === 'mite'); const was = g.score; hit(m); assert.equal(g.score - was, 75, 'a full lamp pays more');
-  const a = g.foes.find((f) => f.kind === 'moth'); dive(g, a); g.bolts = [{ x: 50, y: 300, vx: 0, vy: 60 }, { x: 300, y: 400, vx: 0, vy: 60 }];
+  const a = g.foes.find((f) => f.kind === 'raider'); dive(g, a); g.bolts = [{ x: 50, y: 300, vx: 0, vy: 60 }, { x: 300, y: 400, vx: 0, vy: 60 }];
   step(g, DT, { flare: true }); assert.equal(g.lamp, 0);
   for (let i = 0; i < 0.9 / DT; i++) { g.diveT = 9; step(g, DT, {}); }
   assert.equal(g.bolts.length, 0, 'shots are gone'); assert.ok(a.stun > 0, 'the diver is stunned');
@@ -162,7 +162,7 @@ for (const { id } of SHIPS) {
 // losing a queen makes the swarm hold back, then settle again
 {
   const g = newGame(); settle(g); g.diveT = 0.05; g.nextDrop = 99;
-  const q = g.foes.find((f) => f.kind === 'queen'), n = g.foes.find((f) => f.kind === 'moth'), y = n.y;
+  const q = g.foes.find((f) => f.kind === 'queen'), n = g.foes.find((f) => f.kind === 'raider'), y = n.y;
   q.hp = 1; g.shots.push({ x: q.x, y: q.y }); step(g, DT, {}); assert.ok(g.flinch > 1);
   let moved = 0; for (let i = 0; i < 1 / DT; i++) { step(g, DT, {}); moved = Math.max(moved, Math.abs(n.y - y)); assert.ok(!g.foes.some((f) => f.diving), 'nobody dives'); }
   assert.ok(moved > 2, 'they shrink away'); run(g, 0.3); assert.equal(g.flinch, 0);

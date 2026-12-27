@@ -10,7 +10,7 @@ export const SKIES = [
   ['#0b1445', '#2b3f9b', '#ff9fb4', '#0b1238', '#1c2a72'],
   ['#3a0d16', '#a33a2c', '#ffd98a', '#300a14', '#621b20'],
 ];
-export const COLORS = { mite: '#ff7a5c', moth: '#ffc2dc', queen: '#ffd75e', ship: '#f6fff4', bolt: '#fff3b8', beam: '#ffe08a',
+export const COLORS = { mite: '#ff7a5c', raider: '#ffc2dc', queen: '#ffd75e', ship: '#f6fff4', bolt: '#fff3b8', beam: '#ffe08a',
   beetle: '#7fd6e8', splitter: '#ffb14d', mitelet: '#ffb14d', wisp: '#b9c8ff', ember: '#ff5130', leader: '#38dcd6', wormhead: '#9be564', worm: '#9be564', lantern: '#ffcf5a', orb: '#ffcf5a',
   side: '#8ff5ec', spread: '#ffe08a', laser: '#c9b3ff', missile: '#ffb0c8', points: '#ffffff' };
 
@@ -42,18 +42,21 @@ const paint = {
     x.fillStyle = '#8f2437'; x.fillRect(-0.6, -8, 1.2, 9);
     eyes(x, 5, 3.4, 2.2);
   },
-  moth(x, o) {
-    x.save(); x.scale(1 - o * 0.42, 1);
+  raider(x, o) { // a small fighter: swept wings, a cannon on each tip, engines behind
+    x.scale(0.88, 0.94);
     both(x, () => {
-      x.fillStyle = '#c94f96'; x.beginPath(); x.moveTo(2, -2); x.bezierCurveTo(8, -14, 18, -12, 15, -2); x.bezierCurveTo(14, 3, 6, 4, 2, 3); x.fill();
-      x.fillStyle = '#ffc2dc'; x.beginPath(); x.moveTo(2, -1); x.bezierCurveTo(7, -10, 15, -9, 12.6, -2); x.bezierCurveTo(11, 1, 6, 2, 2, 2); x.fill();
-      x.fillStyle = '#e983b8'; x.beginPath(); x.moveTo(2, 1); x.bezierCurveTo(12, 1, 13, 9, 9, 11); x.bezierCurveTo(5, 11, 3, 6, 2, 4); x.fill();
-      x.fillStyle = '#5d1a56'; oval(x, 9.4, -4.4, 2.3, 2.3); x.fillStyle = '#fff'; oval(x, 9, -5, 0.9, 0.9);
+      x.fillStyle = '#5fd8ff'; oval(x, 6, -11 - o * 2.4, 2, 3.4 + o * 2.4); x.fillStyle = '#fff'; oval(x, 6, -10.4 - o, 1, 1.8 + o); // engine flame
+      x.fillStyle = '#4a1147'; x.beginPath(); x.moveTo(3, -6); x.lineTo(16.6, -8.6); x.lineTo(17.6, 0); x.lineTo(14.4, 7); x.lineTo(12, 3); x.lineTo(3, 6); x.fill();
+      x.fillStyle = '#e0559f'; x.beginPath(); x.moveTo(3, -5); x.lineTo(15.6, -7.4); x.lineTo(16.4, -0.4); x.lineTo(14.2, 4.6); x.lineTo(12.2, 1.6); x.lineTo(3, 4.6); x.fill();
+      x.fillStyle = '#ffc2dc'; x.beginPath(); x.moveTo(3, -5); x.lineTo(15.6, -7.4); x.lineTo(16, -4.4); x.lineTo(3, -0.8); x.fill();
+      x.fillStyle = '#4a1147'; x.fillRect(12.9, -1, 3.4, 12); x.fillStyle = '#fff0f6'; x.fillRect(13.8, 0, 1.6, 10); x.fillStyle = '#ffd75e'; x.fillRect(13.4, 9, 2.4, 2);
+      x.fillStyle = '#6d2468'; x.fillRect(3.8, -10, 4.4, 7);
     });
-    x.restore();
-    both(x, () => { x.strokeStyle = '#ffe9f3'; x.lineWidth = 1.3; x.lineCap = 'round'; x.beginPath(); x.moveTo(1.5, 8); x.quadraticCurveTo(3, 13, 7, 13); x.stroke(); });
-    x.fillStyle = '#fff0f6'; oval(x, 0, 0, 3.6, 9); x.fillStyle = '#d977ab'; oval(x, 0, -5, 2.6, 2.6);
-    eyes(x, 6, 2.3, 1.7);
+    x.fillStyle = '#4a1147'; x.beginPath(); x.moveTo(0, 14.6); x.bezierCurveTo(5.4, 7, 6, -4, 4.4, -10); x.lineTo(-4.4, -10); x.bezierCurveTo(-6, -4, -5.4, 7, 0, 14.6); x.fill();
+    x.fillStyle = '#fff0f6'; x.beginPath(); x.moveTo(0, 12.8); x.bezierCurveTo(4.2, 6, 4.8, -3, 3.4, -9); x.lineTo(-3.4, -9); x.bezierCurveTo(-4.8, -3, -4.2, 6, 0, 12.8); x.fill();
+    x.fillStyle = '#e3a9cc'; x.beginPath(); x.moveTo(0, 12.8); x.bezierCurveTo(4.2, 6, 4.8, -3, 3.4, -9); x.lineTo(0, -9); x.fill();
+    x.fillStyle = '#d13f8c'; x.fillRect(-3.8, -6.6, 7.6, 2);
+    x.fillStyle = '#2b0a3a'; oval(x, 0, 2.6, 2.5, 4.7); x.fillStyle = '#8ff5ec'; oval(x, -0.5, 1.8, 1.4, 3); x.fillStyle = '#fff'; oval(x, -0.9, 0.4, 0.6, 1);
   },
   queen(x, o) {
     x.save(); x.scale(1 - o * 0.25, 1);

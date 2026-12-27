@@ -10,7 +10,7 @@ export async function scoreCard({ score, stage, hull, line, record }, restore) {
   c.drawImage(sky(H, Math.floor((stage - 1) / 4) % SKIES.length), 0, 0, W, H);
   c.fillStyle = '#fff'; for (let i = 0; i < 50; i++) { c.globalAlpha = 0.25 + (i % 5) * 0.12; c.fillRect((i * 83.7) % W, (i * 57.3) % 330, 1.2, 1.6); }
   c.globalAlpha = 1;
-  const row = ['mite', 'splitter', 'moth', 'wisp', 'queen', 'beetle', 'moth', 'ember', 'mite'];
+  const row = ['mite', 'splitter', 'raider', 'wisp', 'queen', 'beetle', 'raider', 'ember', 'mite'];
   row.forEach((k, i) => { const x = (i - 4) * 36; icon(c, k, W / 2 + x, 62 + x * x * 0.0018, 1.1); });
   c.textAlign = 'center'; c.fillStyle = '#fffaf0'; c.shadowColor = '#000a'; c.shadowBlur = 24;
   const text = (t, y, size, font, col = '#fffaf0') => { c.fillStyle = col; do c.font = `${size}px ${font}, sans-serif`; while (c.measureText(t).width > W - 36 && --size > 8); c.fillText(t, W / 2, y); };

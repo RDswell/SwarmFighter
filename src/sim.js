@@ -10,7 +10,7 @@ export const CLIMB = 150; // how far above its resting line the ship can fly
 export const UPGRADES = { side: 2, spread: 3, laser: 3, missile: 3 };
 const KINDS = {
   mite: { hp: 1, r: 12, score: 50, dive: 235 },
-  moth: { hp: 1, r: 13, score: 80, dive: 215 },
+  raider: { hp: 1, r: 13, score: 80, dive: 215 },
   queen: { hp: 2, r: 16, score: 150, dive: 190 },
   beetle: { hp: 1, r: 13, score: 120, dive: 190 }, // a shield in front, soft from the side
   splitter: { hp: 1, r: 12, score: 60, dive: 225 }, // bursts into two mitelets
@@ -96,7 +96,7 @@ export function formation(stage) {
     }
   };
   row('queen', 4, 38, 0);
-  row('moth', 8, 31, 34); row('moth', 8, 31, 63);
+  row('raider', 8, 31, 34); row('raider', 8, 31, 63);
   row('mite', 9, 31, 92); row('mite', 9, 31, 119);
   return { shape, slots };
 }
@@ -107,22 +107,22 @@ export const giantOf = (stage) => GIANTS[(stage / 8 - 1) % GIANTS.length];
 // what each stage brings that the one before did not
 export const NEWS = {
   2: 'They shoot on the way in', 3: 'Beetles: hit them from the side', 4: "They won't shoot. Hit all 40!", 5: 'Striped mites split in two',
-  6: 'Moths swap places', 7: 'More beetles', 8: 'It calls the swarm to its side', 9: 'Wisps: wait until they glow', 10: 'Wisps behind shields',
+  6: 'Raiders swap places', 7: 'More beetles', 8: 'It launches its own swarm', 9: 'Wisps: wait until they glow', 10: 'Wisps behind shields',
   11: 'Mites dive in a stream', 12: 'Small and quick. Hit all 40!', 13: 'Embers burst into sparks', 14: 'Embers, wisps and splitters', 15: 'Everyone at once',
   16: 'Shorten it, then hit the head', 24: 'Break its guards first',
 };
-// who takes the place of plain mites and moths: [beetles, splitters, wisps, embers]
+// who takes the place of plain mites and raiders: [beetles, splitters, wisps, embers]
 const CAST = { 3: [3, 0, 0, 0], 5: [0, 4, 0, 0], 6: [0, 2, 0, 0], 7: [5, 2, 0, 0], 9: [0, 0, 5, 0], 10: [4, 0, 5, 0], 11: [0, 4, 2, 0], 13: [0, 0, 0, 4], 14: [0, 4, 4, 3], 15: [4, 3, 4, 3] };
 export function cast(stage, slots, extra) {
   const base = CAST[stage] || (stage < 16 ? [0, 0, 0, 0] : [2 + (stage % 4), 2 + ((stage * 3) % 4), 3 + (stage % 5), 2 + ((stage * 5) % 4)]);
   const n = base.map((v, i) => Math.max(v, extra?.[i] || 0));
-  const moths = slots.filter((s) => s.kind === 'moth'), mites = slots.filter((s) => s.kind === 'mite');
+  const raiders = slots.filter((s) => s.kind === 'raider'), mites = slots.filter((s) => s.kind === 'mite');
   const spread = (list, count, as) => { for (let i = 0; i < count; i++) list[Math.floor(((i + 0.5) * list.length) / count)].as = as; };
   spread(mites.slice(9), Math.min(8, n[0]), 'beetle');
   const back = mites.slice(0, 9);
   spread(back.filter((_, i) => i % 2 === 0), Math.min(5, n[1]), 'splitter');
   spread(back.filter((_, i) => i % 2 === 1), Math.min(4, n[3]), 'ember');
-  spread(moths, n[2], 'wisp');
+  spread(raiders, n[2], 'wisp');
 }
 const swaps = (stage) => stage === 6 || stage === 10 || stage >= 13;
 const streams = (stage) => stage === 11 || stage >= 15;
@@ -163,7 +163,7 @@ export function nextStage(g) {
     for (let w = 0; w < 5; w++) {
       const n = (w + g.stage / 4) | 0;
       for (let i = 0; i < 8; i++) {
-        const f = makeFoe(g, w === 4 && i % 4 === 0 ? 'queen' : w % 2 ? (tiny ? 'mitelet' : 'moth') : tiny && w === 2 ? 'wisp' : 'mite');
+        const f = makeFoe(g, w === 4 && i % 4 === 0 ? 'queen' : w % 2 ? (tiny ? 'mitelet' : 'raider') : tiny && w === 2 ? 'wisp' : 'mite');
         f.hp = 1; f.path = paradePath(g, n, w % 2 === 1 ? i % 2 === 0 : w % 4 === 0); f.v = speed;
         f.wait = 0.3 + w * 3.4 + i * 0.16; f.then = 'gone';
         g.foes.push(f);
@@ -176,7 +176,7 @@ export function nextStage(g) {
   g.shape = shape;
   // five groups: a mixed one first, then the rest, each in single file or mirrored pairs
   const by = (k) => slots.filter((s) => s.kind === k);
-  const q = by('queen'), mo = by('moth'), mi = by('mite');
+  const q = by('queen'), mo = by('raider'), mi = by('mite');
   const groups = [[...mo.slice(2, 6), ...mi.slice(2, 6)], [...q, ...mo.slice(10, 14)], [...mo.slice(0, 2), ...mo.slice(6, 10), ...mo.slice(14)],
     [...mi.slice(0, 2), ...mi.slice(6, 11)], mi.slice(11)];
   groups.forEach((grp, w) => grp.forEach((slot, i) => {
@@ -195,7 +195,7 @@ export function nextStage(g) {
 // the swarm grows thicker shells as your ship grows stronger
 export function toughness(stage, kind) {
   if (kind === 'queen') return Math.floor(stage / 3);
-  return Math.floor(Math.max(0, stage - (kind === 'moth' ? 0 : 3)) / 5);
+  return Math.floor(Math.max(0, stage - (kind === 'raider' ? 0 : 3)) / 5);
 }
 
 // ---------- giants ----------
@@ -428,7 +428,7 @@ const heading = (vx, vy) => Math.atan2(-vx, vy);
 function shoot(g, f) {
   const max = Math.min(16, 3 + Math.floor(g.stage / 2 + might(g) / 2));
   if (g.bolts.length >= max || f.y > g.ship.y - 110 || f.y < 0 || !g.ship.up || g.flinch > 0) return;
-  const fan = g.stage >= 8 && f.kind === 'queen' ? [-55, 0, 55] : g.stage >= 12 && f.kind === 'moth' ? [-32, 32] : [0]; // later, queens and moths fire several
+  const fan = g.stage >= 8 && f.kind === 'queen' ? [-55, 0, 55] : g.stage >= 12 && f.kind === 'raider' ? [-32, 32] : [0]; // later, queens and raiders fire several
   const v = Math.min(360, 175 + g.stage * 9 + might(g) * 7);
   for (const o of fan) g.bolts.push({ x: f.x, y: f.y + 8, vx: clamp(((g.ship.x - f.x) / (g.ship.y - f.y)) * v * 0.7, -75, 75) + o, vy: v });
   emit(g, 'bolt', { x: f.x });
@@ -443,7 +443,7 @@ export function dive(g, f, beam = false, lead = null) {
   else if (f.kind === 'queen' || lead) {
     const l = clamp(o, -34, 34);
     P = [[x, y], [X(x + d * 20), y - 18], [X(x + d * 50), y + 50], [X(W / 2 - d * 90 + l), sy - 210], [X(W / 2 + d * 70 + l), sy - 90], [X(tx + l), end]];
-  } else if (f.kind === 'moth' || f.kind === 'beetle' || f.kind === 'wisp') P = [[x, y], [X(x + d * 18), y - 24], [X(x + d * 52), y + 16], [X(W / 2 - d * 130), sy - 230], [X(W / 2 + d * 125), sy - 110], [X(tx), end]];
+  } else if (f.kind === 'raider' || f.kind === 'beetle' || f.kind === 'wisp') P = [[x, y], [X(x + d * 18), y - 24], [X(x + d * 52), y + 16], [X(W / 2 - d * 130), sy - 230], [X(W / 2 + d * 125), sy - 110], [X(tx), end]];
   else P = [[x, y], [X(x - d * 20), y - 20], [X(x - d * 46), y + 14], [X(tx + d * 60), (y + sy) / 2], [X(tx - d * 35), sy - 70], [X(tx), end]];
   f.path = curve(P); f.s = 0; f.st = 'path'; f.diving = true;
   f.v = Math.min(350, KINDS[f.kind].dive + g.stage * 7);
@@ -467,7 +467,7 @@ function chooseDive(g) {
     const beam = !taken && !g.ship.twin && !g.freed && g.ship.up && g.lives > 1 && rnd(g) < 0.6;
     dive(g, q, beam);
     if (!beam) {
-      ready.filter((f) => f.kind === 'moth').sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x)).slice(0, 2).forEach((m) => dive(g, m, false, q));
+      ready.filter((f) => f.kind === 'raider').sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x)).slice(0, 2).forEach((m) => dive(g, m, false, q));
     }
     return;
   }
@@ -603,7 +603,7 @@ function tricks(g, dt) {
   g.queue = g.queue.filter((q) => q.t > 0);
   if ((g.day?.swaps || swaps(g.stage)) && (g.swapT -= dt) <= 0) {
     g.swapT = 2.6;
-    const m = g.foes.filter((f) => f.st === 'form' && (f.kind === 'moth' || f.kind === 'wisp'));
+    const m = g.foes.filter((f) => f.st === 'form' && (f.kind === 'raider' || f.kind === 'wisp'));
     if (m.length > 1) {
       const a = m[Math.floor(rnd(g) * m.length)], far = m.filter((f) => f !== a).sort((p, q) => Math.abs(q.x - a.x) - Math.abs(p.x - a.x)), b = far[Math.floor(rnd(g) * Math.min(4, far.length))];
       [a.slot, b.slot] = [b.slot, a.slot]; a.st = b.st = 'home';

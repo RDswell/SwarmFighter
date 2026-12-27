@@ -18,7 +18,7 @@ Each step ends with something you can play. Play it, say what felt good or bad, 
 
 - [x] One-thumb flying with automatic fire
 - [x] Flying up and down as well as sideways
-- [x] Mites, moths and queens that fly in, form up and dive
+- [x] Mites, raiders and queens that fly in, form up and dive
 - [x] Five swarm shapes and four skies
 - [x] Queen's beam, rescue, twin ships
 - [x] Parade every fourth stage
@@ -53,7 +53,7 @@ games. Still to check with real people on a real iPhone; notes from play are wel
 ### Step 5: more swarm (done, version 0.5)
 
 - [x] Beetles with a shield you must hit from the side
-- [x] Mites that split, moths that swap places, mites that dive in a stream
+- [x] Mites that split, raiders that swap places, mites that dive in a stream
 - [x] Wisps that fade from sight, and embers that burst into sparks
 - [x] A giant every eighth stage: the Swarm Leader, the Long Worm, the Lantern
 - [x] Something new in every stage from 1 to 16
@@ -93,9 +93,9 @@ With no upgrades. Each upgrade level adds a little more to all three.
 | Creatures diving at once | 2 | 4 | 7 |
 | Longest wait between dives, before chance | 1.7 s | 1.3 s | 0.9 s |
 
-Shells thicken too: queens every 3 stages, moths and mites every 5. In 24 test games the demo player lasted from about
+Shells thicken too: queens every 3 stages, raiders and mites every 5. In 24 test games the demo player lasted from about
 1 to 9 minutes and reached between stage 2 and stage 31. From stage 8 queens fire three shots at once, and from stage 12
-moths fire two.
+raiders fire two.
 
 ## Questions for you
 
