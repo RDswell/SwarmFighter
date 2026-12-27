@@ -3,7 +3,7 @@
 An arcade swarm shooter for iPhone, inspired by the fixed-screen space shooters of the early 1980s, with its own
 name, creatures, art and sound. It runs in Safari and can be added to the Home Screen.
 
-**Version 0.3.** Steps 1 to 3 of [PLAN.md](PLAN.md) are done.
+**Version 0.4.** Steps 1 to 4 of [PLAN.md](PLAN.md) are done.
 
 ## How to play
 
@@ -14,10 +14,13 @@ name, creatures, art and sound. It runs in Safari and can be added to the Home S
 - **Get it back:** hit the queen that has it. The ship flies home and joins you, so you have **twin ships** with double fire.
 - **Catch bubbles.** Destroyed enemies sometimes drop one, and each holds an upgrade. Catch the same one again to make it stronger.
 - **Losing a ship** costs one level of every upgrade. A better armed ship also draws a fiercer swarm.
+- **The Flare.** Hitting enemies as they dive fills your lamp. When it is full, tap with a second finger, or tap the lamp, to
+  clear every enemy shot and stun the attackers. Or hold on to it: a full lamp makes everything worth 1.5 times the points. Losing
+  your ship empties it.
 - **Losing a queen** scares the swarm. It shrinks back and stops attacking for a moment.
 - **Every fourth stage is a parade.** Nothing shoots. Hit all 40 for 10,000 points.
 - An extra ship arrives at 20,000 points, at 60,000, and every 100,000 after that.
-- On a computer: arrow keys or WASD to fly, space to fire, P to pause.
+- On a computer: arrow keys or WASD to fly, space to fire, F for the Flare, P to pause.
 
 **Settings,** on the title and pause screens: drag speed, pause button on the left or right, music and sound.
 
@@ -57,7 +60,7 @@ Then open http://localhost:8000. There is nothing to install or build.
 
 ## Tests
 
-    npm test                  # the rules, and 24 whole games played by the demo player, 60 by a simulated beginner
+    npm test                  # the rules, and 24 whole games played by the demo player, 60 by a simulated beginner (about 2 minutes)
     python3 test/phone.py     # the real page at three iPhone sizes (needs Playwright and Chrome)
 
 ## Licence

@@ -1,6 +1,6 @@
 // node test/sim.mjs  - checks the rules, then lets the demo player play whole games.
 import assert from 'node:assert/strict';
-import { newGame, step, dive, formation, isParade, upgrade, W, CLIMB, UPGRADES } from '../src/sim.js';
+import { newGame, step, dive, formation, isParade, upgrade, LAMP, lampFull, W, CLIMB, UPGRADES } from '../src/sim.js';
 import { bot } from '../src/bot.js';
 
 const DT = 1 / 120;
@@ -77,6 +77,21 @@ for (const [kind, secs] of [['laser', 3], ['spread', 3], ['side', 3], ['missile'
   assert.ok(g.foes.length < plain.foes.length, kind + ' beats the plain gun: ' + g.foes.length + ' against ' + plain.foes.length);
 }
 
+// the lamp fills from divers, and the flare clears shots and stuns whoever is attacking
+{
+  const g = newGame(); settle(g); g.nextDrop = 999; const hit = (f) => { f.hp = 1; g.shots = [{ x: f.x, y: f.y }]; g.diveT = 9; step(g, DT, {}); };
+  hit(g.foes.find((f) => f.st === 'form' && f.kind === 'mite')); assert.equal(g.lamp, 0, 'resting creatures give no light');
+  const d = g.foes.find((f) => f.kind === 'mite'); dive(g, d); hit(d); assert.equal(g.lamp, 1);
+  step(g, DT, { flare: true }); assert.ok(!g.flare, 'needs a full lamp');
+  g.lamp = LAMP; const m = g.foes.find((f) => f.kind === 'mite'); const was = g.score; hit(m); assert.equal(g.score - was, 75, 'a full lamp pays more');
+  const a = g.foes.find((f) => f.kind === 'moth'); dive(g, a); g.bolts = [{ x: 50, y: 300, vx: 0, vy: 60 }, { x: 300, y: 400, vx: 0, vy: 60 }];
+  step(g, DT, { flare: true }); assert.equal(g.lamp, 0);
+  for (let i = 0; i < 0.9 / DT; i++) { g.diveT = 9; step(g, DT, {}); }
+  assert.equal(g.bolts.length, 0, 'shots are gone'); assert.ok(a.stun > 0, 'the diver is stunned');
+  const y = a.y; step(g, DT, {}); assert.equal(a.y, y); for (let i = 0; i < 3 / DT; i++) { g.diveT = 9; step(g, DT, {}); } assert.notEqual(a.y, y, 'it wakes up');
+  g.lamp = LAMP; g.ship.inv = 0; g.bolts = [{ x: g.ship.x, y: g.ship.y, vx: 0, vy: 1 }]; step(g, DT, {}); assert.equal(g.lamp, 0, 'losing a ship empties the lamp');
+}
+
 // losing a queen makes the swarm hold back, then settle again
 {
   const g = newGame(); settle(g); g.diveT = 0.05; g.nextDrop = 99;
@@ -127,4 +142,19 @@ for (let seed = 1; seed <= 60; seed++) {
 const reach3 = first.filter((s) => s >= 3).length / first.length;
 console.log('beginner stages', first.sort((a, b) => a - b).join(' '), '- reaches stage 3 in', Math.round(reach3 * 100) + '% of games');
 assert.ok(1 - (1 - reach3) ** 3 > 0.85, 'a beginner should usually reach stage 3 within three tries');
+
+// is holding a full lamp a real choice? the same player, three habits
+const habits = { 'never flares': () => false, 'flares at once': (g) => lampFull(g), 'flares when cornered': (g, i) => i.flare };
+const avg = {};
+for (const [name, when] of Object.entries(habits)) {
+  let score = 0, secs = 0, used = 0;
+  for (let seed = 101; seed <= 180; seed++) {
+    const g = newGame({ seed, H: 780 }); let tick = 0, inp = {};
+    while (g.phase !== 'over' && g.t < 900) { if (tick++ % 8 === 0) { inp = bot(g); inp.flare = when(g, inp); } step(g, DT, inp); used += g.ev.filter((e) => e.e === 'flare').length; g.ev.length = 0; }
+    score += g.score / 80; secs += g.t / 80;
+  }
+  avg[name] = { score: Math.round(score), seconds: Math.round(secs), 'flares a game': +(used / 80).toFixed(1) };
+}
+console.table(avg);
+assert.ok(avg['flares when cornered'].score > avg['never flares'].score && avg['flares when cornered'].score > avg['flares at once'].score, 'judgement should beat habit');
 console.log('all good');

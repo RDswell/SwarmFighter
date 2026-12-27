@@ -41,13 +41,14 @@ Each step ends with something you can play. Play it, say what felt good or bad, 
 **Goal:** a first-time player reaches stage 3 within three tries. The simulated beginner does so in about 3 of 4 single
 games. Still to check with real people on a real iPhone; notes from play are welcome at every step.
 
-### Step 4: the Flare, our own twist (0.4)
+### Step 4: the Flare, our own twist (done, version 0.4)
 
-- [ ] Creatures hit while diving fill your lamp with light
-- [ ] A full lamp releases a Flare with a second finger: it clears shots and stuns divers
-- [ ] Holding a full lamp scores more, so using it is a real choice
+- [x] Creatures hit while diving fill your lamp: seven hits, and a queen counts double
+- [x] A second finger, or the lamp button, sets off a Flare that clears shots and stuns attackers
+- [x] A full lamp pays 1.5 times the points, and is lost with your ship, so using it is a real choice
 
-**Done when:** skilled players sometimes choose not to use it.
+**Goal:** judgement beats habit. Over 80 test games the same player scored about 155,000 flaring only when cornered,
+141,000 flaring at once and 140,000 never flaring.
 
 ### Step 5: more swarm (0.5)
 
@@ -92,7 +93,7 @@ With no upgrades. Each upgrade level adds a little more to all three.
 | Longest wait between dives, before chance | 1.7 s | 1.3 s | 0.9 s |
 
 Shells thicken too: queens every 3 stages, moths and mites every 5. In 24 test games the demo player lasted from about
-1 to 10 minutes and reached between stage 2 and stage 34. From stage 8 queens fire three shots at once, and from stage 12
+1 to 12 minutes and reached between stage 2 and stage 41. From stage 8 queens fire three shots at once, and from stage 12
 moths fire two.
 
 ## Questions for you

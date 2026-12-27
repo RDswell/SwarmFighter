@@ -1,5 +1,5 @@
 // Every picture is drawn here with code. Sprites are painted once at screen sharpness, then stamped.
-import { W } from './sim.js';
+import { W, LAMP } from './sim.js';
 const TAU = Math.PI * 2;
 
 // sky top, sky middle, horizon glow, planet, far hills
@@ -186,13 +186,23 @@ export function draw(c, g, fx, bg, calm, demo) {
   }
   c.globalAlpha = 1;
 
+  if (g.flare) {
+    const { x, y, r } = g.flare, k = Math.max(0, 1 - r / (g.H + 100));
+    c.save(); c.globalAlpha = k * 0.55;
+    c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.arc(x, y, Math.max(0, r - 90), 0, TAU, true); c.fill();
+    c.globalAlpha = k; c.strokeStyle = '#fffbe6'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+    c.restore();
+  }
   for (const f of g.foes) if (f.st === 'beam' || f.st === 'snare') beam(c, g, f);
   for (const f of g.foes) {
     if (f.st === 'wait') continue;
     const fl = 0.5 + 0.5 * Math.sin(g.t * (f.diving ? 26 : 9) + f.id);
     stamp(c, glow(COLORS[f.kind]), f.x, f.y, 0, f.kind === 'queen' ? 1.05 : 0.8);
     if (f.captive) stamp(c, sprites.ship, f.x + Math.sin(f.a) * 24, f.y - Math.cos(f.a) * 24, f.a, 0.8);
-    stamp(c, f.flash ? sprites[f.kind + '!'] : sprites[f.kind][Math.round(fl * 3)], f.x, f.y, f.a);
+    stamp(c, f.flash ? sprites[f.kind + '!'] : sprites[f.kind][f.stun > 0 ? 3 : Math.round(fl * 3)], f.x, f.y, f.a + (f.stun > 0 ? Math.sin(g.t * 14 + f.id) * 0.22 : 0));
+    if (f.stun > 0) for (let i = 0; i < 3; i++) { // seeing stars
+      const a = g.t * 5 + (i * TAU) / 3; c.fillStyle = '#fff3b8'; oval(c, f.x + Math.cos(a) * 17, f.y - 13 + Math.sin(a) * 5, 2, 2);
+    }
   }
 
   for (const b of g.shots) {
@@ -227,6 +237,7 @@ export function draw(c, g, fx, bg, calm, demo) {
   const s = g.ship;
   if (g.freed) { stamp(c, glow('#8ff5ec'), g.freed.x, g.freed.y); stamp(c, sprites.ship, g.freed.x, g.freed.y, g.freed.a); }
   if (s.up && !(s.inv > 0 && Math.floor(g.t * 12) % 2)) {
+    if (g.lamp >= LAMP) stamp(c, glow('#ffd75e'), s.x, s.y, 0, 1.5 + Math.sin(g.t * 6) * 0.15);
     const out = s.twin ? 28 : 15;
     for (let i = s.side - 1; i >= 0; i--) for (const m of [-1, 1]) {
       const x = s.x + m * (out + i * 9), y = s.y + 5 + i * 4;

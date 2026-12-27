@@ -1,4 +1,4 @@
-import { W, CLIMB, UPGRADES, newGame, step, resize, isParade } from './sim.js';
+import { W, CLIMB, UPGRADES, LAMP, lampFull, newGame, step, resize, isParade } from './sim.js';
 import { bot } from './bot.js';
 import { prepare, sky, draw, COLORS, SKIES } from './art.js';
 import { sound, wake, hush, play, music } from './sound.js';
@@ -56,12 +56,12 @@ const world = () => ({ H, top, bottom, seed: (Math.random() * 1e9) | 0 });
 function demo() { g = newGame({ ...world(), stage: 1 }); g.phase = 'play'; fx.bits = []; fx.words = []; }
 function start() {
   wake();
-  g = newGame(world()); want = g.ship.x; wantY = g.ship.y; held = null; left = 0; fx.slow = 0;
+  g = newGame(world()); want = g.ship.x; wantY = g.ship.y; held = null; flare = false; left = 0; fx.slow = 0;
   fx.bits = []; fx.words = [];
   show('play'); say('Stage 1', 'Drag to fly: up, down, left, right'); play({ e: 'start' }); hud();
 }
 function pause() { if (mode === 'play' && g.phase !== 'over') { show('paused'); hush(); } }
-function resume() { wake(); held = null; show('play'); }
+function resume() { wake(); held = null; flare = false; show('play'); }
 function finish() {
   const record = g.score > best && g.score > 0;
   if (record) store.set('best', (best = g.score));
@@ -75,6 +75,11 @@ function say(a, b = '', secs = 1.8) { $('say1').textContent = a; $('say2').textC
 const shown = {};
 function put(id, v) { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }
 function hud() {
+  const fill = Math.round((100 * g.lamp) / LAMP);
+  if (shown.fill !== fill) {
+    shown.fill = fill; $('lamp').style.setProperty('--f', fill + '%'); $('lamp').classList.toggle('full', lampFull(g));
+    $('lamp').setAttribute('aria-label', lampFull(g) ? 'Set off the flare' : 'Lamp ' + fill + '% full'); $('lamp').disabled = !lampFull(g);
+  }
   put('score', g.score.toLocaleString());
   put('stageNo', isParade(g.stage) ? 'Parade' : 'Stage ' + g.stage);
   const spare = Math.max(0, g.lives - (g.ship.up ? 1 : 0));
@@ -84,11 +89,12 @@ function hud() {
 
 // ---------- fingers, mouse, keys ----------
 // The ship moves as far as your finger does, times a little, so your thumb never has to cover it.
-let held = null;
+let held = null, flare = false;
 const keys = new Set();
 cv.addEventListener('pointerdown', (e) => {
   if (mode !== 'play') return;
   e.preventDefault(); wake();
+  if (held && held.id !== e.pointerId) { flare = true; return; } // a second finger sets off the flare
   held = { id: e.pointerId, x: e.clientX, y: e.clientY }; want = g.ship.x; wantY = g.ship.y;
   try { cv.setPointerCapture(e.pointerId); } catch { /* fine */ }
 });
@@ -98,11 +104,14 @@ cv.addEventListener('pointermove', (e) => {
   wantY = Math.max(g.shipY - CLIMB, Math.min(g.shipY, wantY + ((e.clientY - held.y) / scale) * DRAG[drag]));
   held.x = e.clientX; held.y = e.clientY;
 });
-for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, (e) => { if (held?.id === e.pointerId) held = null; });
+$('lamp').addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'play') { wake(); flare = true; } });
+$('lamp').addEventListener('click', (e) => { if (!e.detail && mode === 'play') flare = true; }); // keyboards and VoiceOver
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, (e) => { if (held?.id === e.pointerId) held = null; });
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) cv.addEventListener(n, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' || e.key === 'p') { if (!e.repeat) mode === 'play' ? pause() : mode === 'paused' ? resume() : mode === 'settings' && show(back); return; }
+  if (mode === 'play' && (e.key === 'f' || e.key === 'Shift')) { flare = true; return; }
   if (mode === 'play' && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's', ' '].includes(e.key)) { keys.add(e.key); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => keys.delete(e.key));
@@ -138,7 +147,7 @@ function sparks(x, y, col, n, speed) {
   fx.bits.push({ x, y, vx: 0, vy: 0, ring: speed * 0.22, col, life: 0.35, max: 0.35 });
 }
 const NAMES = { side: 'Side guns', spread: 'Spread shot', laser: 'Laser', missile: 'Missiles' };
-let taught = store.get('bubbles', false);
+let taught = store.get('bubbles', false), lit = store.get('flares', 0);
 const count = (n) => n + (n === 1 ? ' hit' : ' hits');
 function events(real) {
   for (const e of g.ev) {
@@ -151,7 +160,13 @@ function events(real) {
       const top = e.level === UPGRADES[e.kind];
       fx.words.push({ x: Math.max(80, Math.min(W - 80, e.x)), y: e.y - 26, text: e.level ? NAMES[e.kind] + (top ? ' max' : e.level > 1 ? ' ' + e.level : '') : '1000', life: 1.3 });
     }
+    if (e.e === 'fizzle') sparks(e.x, e.y, '#ffe9a8', 3, 60);
     if (!real) continue;
+    if (e.e === 'lamp') {
+      if (lit < 2) say('Lamp full', 'Tap with a second finger to flare. Or hold it: points x1.5', 3.4);
+      else fx.words.push({ x: Math.max(80, Math.min(W - 80, g.ship.x)), y: g.ship.y - 34, text: 'Lamp full', life: 1.3 });
+    }
+    if (e.e === 'flare') { store.set('flares', ++lit); if (sayT > 0 && $('say1').textContent === 'Lamp full') sayT = 0.01; }
     if (e.e === 'freed') { fx.slow = 0.7; sparks(g.freed?.x ?? W / 2, g.freed?.y ?? H / 3, '#8ff5ec', calm ? 6 : 22, 190); }
     if (e.e === 'bubble' && !taught) { taught = true; store.set('bubbles', true); say('Catch the bubble', 'It upgrades your ship', 2.4); }
     if (e.e === 'snared') say('Snared!', 'Hit the queen that has your ship', 2.6);
@@ -175,7 +190,8 @@ function advance(dt) {
       const v = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0);
       if (v) wantY = g.ship.y + v * 300 * DT; else if (keys.size && !held) wantY = g.ship.y;
       if (!g.ship.up) { want = W / 2; wantY = g.shipY; }
-      input = { x: want, y: wantY, fire: !!held || keys.size > 0 };
+      input = { x: want, y: wantY, fire: !!held || keys.size > 0, flare };
+      flare = false;
     } else input = tick++ % 8 ? demoIn : (demoIn = bot(g));
     const was = g.stage, x = g.ship.x;
     step(g, DT, input);

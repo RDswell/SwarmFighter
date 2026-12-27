@@ -2,6 +2,8 @@
 // tests and the title screen's demo player run exactly what you play.
 export const W = 360;
 export const SHOT_SPEED = 640;
+export const LAMP = 7; // light needed for a full lamp: 1 for each diver hit, 2 for a queen
+export const BRIGHT = 1.5; // points multiplier while you hold a full lamp
 export const FLINCH = 1.1; // seconds the swarm holds back after losing a queen
 export const CLIMB = 150; // how far above its resting line the ship can fly
 // upgrades and how far each can grow. Spread and laser share one slot: the ship's nose.
@@ -97,7 +99,7 @@ export function newGame({ H = 720, top = 60, bottom = 112, seed = 1, stage = 1 }
   const g = {
     H, top, bottom, shipY: H - bottom, seed, t: 0, stage: stage - 1, score: 0, lives: 3, nextLife: 20000,
     ship: { x: W / 2, y: H - bottom, up: true, twin: false, inv: 0, back: 0, cool: 0, side: 0, missile: 0, gun: '', gunLv: 0, load: 1 },
-    foes: [], shots: [], missiles: [], bubbles: [], nextDrop: 7, flinch: 0, scare: null, brave: 0, bolts: [], freed: null, ev: [], phase: 'intro', pt: 0,
+    foes: [], shots: [], missiles: [], bubbles: [], nextDrop: 7, flinch: 0, scare: null, brave: 0, lamp: 0, flare: null, bolts: [], freed: null, ev: [], phase: 'intro', pt: 0,
     fired: 0, hits: 0, paradeHits: 0, id: 0, diveT: 0, settle: 0,
   };
   nextStage(g);
@@ -241,6 +243,28 @@ function moveMissiles(g, dt) {
   g.missiles = g.missiles.filter((m) => m.life > 0 && m.y > -30 && m.y < g.H + 20 && m.x > -30 && m.x < W + 30);
 }
 
+// ---------- the flare: a ring of light that wipes out shots and stuns whoever is attacking ----------
+export const lampFull = (g) => g.lamp >= LAMP;
+function setOff(g) {
+  g.lamp = 0; g.flare = { x: g.ship.x, y: g.ship.y, r: 0 };
+  g.diveT = Math.max(g.diveT, 1);
+  emit(g, 'flare', { x: g.ship.x, y: g.ship.y });
+}
+function moveFlare(g, dt) {
+  const q = g.flare;
+  if (!q) return;
+  q.r += 900 * dt;
+  const lit = (o) => Math.hypot(o.x - q.x, o.y - q.y) < q.r;
+  for (const b of g.bolts) if (lit(b)) emit(g, 'fizzle', { x: b.x, y: b.y });
+  g.bolts = g.bolts.filter((b) => !lit(b));
+  for (const f of g.foes) {
+    if (f.dazed === q || (f.st !== 'path' && f.st !== 'beam') || !lit(f)) continue;
+    f.dazed = q; f.stun = 2.4;
+    if (f.st === 'beam') f.beam = 3.8; // her beam goes out
+  }
+  if (q.r > g.H + 100) g.flare = null;
+}
+
 // ---------- helpers ----------
 const emit = (g, e, o) => g.ev.push({ e, ...o });
 export function slotPos(g, f) {
@@ -321,7 +345,12 @@ function chooseDive(g) {
 function killFoe(g, f) {
   g.foes.splice(g.foes.indexOf(f), 1);
   if (--g.nextDrop <= 0 && !g.bubbles.length) dropBubble(g, f.x, f.y);
-  const pts = g.phase === 'play' && isParade(g.stage) ? 100 : KINDS[f.kind].score * (f.diving || f.st === 'path' ? 2 : 1) * (f.captive ? 3 : 1);
+  const bright = lampFull(g) ? BRIGHT : 1;
+  const pts = bright * (isParade(g.stage) ? 100 : KINDS[f.kind].score * (f.diving || f.st === 'path' ? 2 : 1) * (f.captive ? 3 : 1));
+  if (f.diving && !lampFull(g)) {
+    g.lamp = Math.min(LAMP, g.lamp + (f.kind === 'queen' ? 2 : 1));
+    if (lampFull(g)) emit(g, 'lamp');
+  }
   if (isParade(g.stage)) g.paradeHits++;
   else if (f.kind === 'queen' && g.foes.length && g.t > g.brave) { g.brave = g.t + 9; g.flinch = FLINCH; g.scare = { x: f.x, y: f.y }; emit(g, 'flinch'); }
   addScore(g, pts);
@@ -338,7 +367,7 @@ function hurtShip(g, x) {
   loseShip(g);
 }
 function loseShip(g) {
-  g.ship.up = false; g.ship.back = 1.9; g.lives--; weaken(g.ship);
+  g.ship.up = false; g.ship.back = 1.9; g.lives--; g.lamp = 0; weaken(g.ship);
 }
 
 // ---------- one tick. input: { x, y: where the ship should go, fire: true/false } ----------
@@ -377,6 +406,8 @@ export function step(g, dt, input) {
     }
   }
 
+  if (input.flare && s.up && lampFull(g) && g.phase === 'play') setOff(g);
+  moveFlare(g, dt);
   moveShots(g, dt);
   if (g.phase === 'play') {
     moveFoes(g, dt);
@@ -412,6 +443,7 @@ function moveFoes(g, dt) {
   const s = g.ship;
   for (const f of g.foes) {
     f.flash = Math.max(0, f.flash - dt);
+    if (f.stun > 0) { f.stun -= dt; continue; }
     if (f.st === 'wait') {
       if ((f.wait -= dt) > 0) continue;
       f.st = 'path'; f.s = 0; [f.x, f.y] = f.path[0];
@@ -497,7 +529,7 @@ function collide(g) {
   for (const x of guns(g)) {
     const bi = g.bolts.findIndex((b) => Math.hypot(b.x - x, b.y - s.y) < 11);
     if (bi >= 0) { g.bolts.splice(bi, 1); hurtShip(g, x); return; }
-    const fi = g.foes.findIndex((f) => f.st !== 'wait' && f.st !== 'snare' && Math.hypot(f.x - x, f.y - s.y) < f.r + 7);
+    const fi = g.foes.findIndex((f) => f.st !== 'wait' && f.st !== 'snare' && !(f.stun > 0) && Math.hypot(f.x - x, f.y - s.y) < f.r + 7);
     if (fi >= 0) { killFoe(g, g.foes[fi]); hurtShip(g, x); return; }
   }
 }

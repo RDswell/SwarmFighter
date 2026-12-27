@@ -35,7 +35,13 @@ with sync_playwright() as p:
         x1, fired, up = page.evaluate("[swarmfighter.g.ship.x, swarmfighter.g.fired, swarmfighter.g.shipY - swarmfighter.g.ship.y]")
         assert up > 40, up
         assert x1 > x0 + 40, (x0, x1); assert fired > 0
-        touch('touchEnd')
+        page.evaluate("()=>{swarmfighter.g.lamp=7}"); page.wait_for_timeout(60); shot('lamp')
+        a, z = {'x': w / 2 + 56, 'y': h - 103, 'id': 0}, {'x': 60, 'y': h - 300, 'id': 1}
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [a, z]}); page.wait_for_timeout(120)
+        assert page.evaluate("swarmfighter.g.lamp") < 7 and page.evaluate("!!swarmfighter.g.flare"), 'second finger flares'
+        shot('flare'); cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); page.wait_for_timeout(900)
+        page.evaluate("()=>{const g=swarmfighter.g;g.lamp=7;g.flare=null;g.ship.inv=5}"); page.wait_for_timeout(60); page.tap('#lamp', force=True); page.wait_for_timeout(80)
+        assert page.evaluate("!!swarmfighter.g.flare"), 'the lamp button flares'
         page.evaluate(SETTLE); page.wait_for_timeout(60); shot('swarm')
         page.tap('#pause'); assert page.evaluate("swarmfighter.mode") == 'paused'; shot('paused')
         t = page.evaluate("swarmfighter.g.t"); page.wait_for_timeout(200); assert page.evaluate("swarmfighter.g.t") == t

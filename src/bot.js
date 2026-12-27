@@ -1,5 +1,5 @@
 // A simple player. It flies the demo behind the title and plays the test games.
-import { W, SHOT_SPEED } from './sim.js';
+import { W, SHOT_SPEED, lampFull } from './sim.js';
 
 export function bot(g) {
   const s = g.ship;
@@ -29,5 +29,8 @@ export function bot(g) {
     }
     if (c < bestCost) { bestCost = c; best = x; }
   }
-  return { x: best, fire: true };
+  // save a full lamp for its extra points, and flare only when cornered
+  const close = g.bolts.filter((b) => b.y < s.y && s.y - b.y < 150 && Math.abs(b.x - s.x) < 70).length
+    + g.foes.filter((f) => f.diving && !(f.stun > 0) && s.y - f.y < 130 && Math.abs(f.x - s.x) < 60).length;
+  return { x: best, fire: true, flare: lampFull(g) && close >= 1 };
 }
