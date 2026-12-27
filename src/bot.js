@@ -13,6 +13,8 @@ export function bot(g) {
     if (d < near) { near = d; aim = x; }
   }
   for (const f of g.foes) f.px = f.x;
+  const gift = g.bubbles.find((b) => b.y > g.shipY - 230 && b.y < g.shipY + 25);
+  if (gift) aim = gift.x;
   for (let x = 20; x <= W - 20; x += 8) {
     let c = Math.abs(x - (aim ?? W / 2)) + Math.abs(x - s.x) * 0.15;
     for (const b of g.bolts) {

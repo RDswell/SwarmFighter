@@ -9,7 +9,8 @@ export const SKIES = [
   ['#0b1445', '#2b3f9b', '#ff9fb4', '#0b1238', '#1c2a72'],
   ['#3a0d16', '#a33a2c', '#ffd98a', '#300a14', '#621b20'],
 ];
-export const COLORS = { mite: '#ff7a5c', moth: '#ffc2dc', queen: '#ffd75e', ship: '#f6fff4', bolt: '#fff3b8', beam: '#ffe08a' };
+export const COLORS = { mite: '#ff7a5c', moth: '#ffc2dc', queen: '#ffd75e', ship: '#f6fff4', bolt: '#fff3b8', beam: '#ffe08a',
+  side: '#8ff5ec', spread: '#ffe08a', laser: '#c9b3ff', missile: '#ffb0c8', points: '#ffffff' };
 
 let S = 2, sprites = {}, glows = {};
 function sheet(size, paint) {
@@ -101,6 +102,39 @@ function stamp(c, s, x, y, a = 0, k = 1) {
 }
 export function icon(c, kind, x, y, k = 1) { stamp(c, Array.isArray(sprites[kind]) ? sprites[kind][1] : sprites[kind], x, y, 0, k); }
 
+// the little picture for each upgrade, about 16 units across
+export function badge(c, kind) {
+  c.fillStyle = COLORS[kind]; c.strokeStyle = COLORS[kind]; c.lineCap = 'round';
+  const bar = (x, y, w, h) => { c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - h / 2, w, h, w / 2) : c.rect(x - w / 2, y - h / 2, w, h); c.fill(); };
+  if (kind === 'side') { bar(-6, 0, 3.2, 11); bar(6, 0, 3.2, 11); c.globalAlpha *= 0.55; bar(0, 0, 3, 7); c.globalAlpha /= 0.55; }
+  if (kind === 'spread') { c.lineWidth = 2.8; for (const a of [-0.65, 0, 0.65]) { c.beginPath(); c.moveTo(Math.sin(a) * 4, 6 - Math.cos(a) * 4); c.lineTo(Math.sin(a) * 13, 6 - Math.cos(a) * 13); c.stroke(); } }
+  if (kind === 'laser') { bar(0, 0, 4.4, 16); c.lineWidth = 1.6; for (const m of [-1, 1]) { c.beginPath(); c.moveTo(m * 5.5, -3); c.lineTo(m * 5.5, 3); c.stroke(); } }
+  if (kind === 'missile') { c.beginPath(); c.moveTo(0, -9); c.bezierCurveTo(5, -4, 3.5, 3, 3, 5); c.lineTo(6, 8); c.lineTo(-6, 8); c.lineTo(-3, 5); c.bezierCurveTo(-3.5, 3, -5, -4, 0, -9); c.fill(); }
+  if (kind === 'points') { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 3.6 : 8.5, a = (i * Math.PI) / 5; c.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } c.fill(); }
+}
+function bubble(c, b, t) {
+  const w = 1 + Math.sin(t * 5 + b.t) * 0.05;
+  stamp(c, glow(COLORS[b.kind]), b.x, b.y, 0, 1);
+  c.save(); c.translate(b.x, b.y); c.scale(w, 2 - w);
+  c.fillStyle = '#062a35b8'; oval(c, 0, 0, 16, 16);
+  c.lineWidth = 2; c.strokeStyle = COLORS[b.kind]; c.beginPath(); c.arc(0, 0, 16, 0, TAU); c.stroke();
+  badge(c, b.kind);
+  c.strokeStyle = '#ffffffd0'; c.lineWidth = 2.2; c.beginPath(); c.arc(0, 0, 12.4, 3.5, 4.5); c.stroke();
+  c.fillStyle = '#ffffffd0'; oval(c, 5.5, 11, 1.4, 1.1);
+  c.restore();
+}
+// what you are carrying, under the score
+function rack(c, g) {
+  const s = g.ship; let x = 23;
+  for (const [k, n] of [[s.gun, s.gunLv], ['side', s.side], ['missile', s.missile]]) {
+    if (!n) continue;
+    c.save(); c.translate(x, g.top + 8); c.scale(0.8, 0.8); badge(c, k); c.restore();
+    c.fillStyle = COLORS[k];
+    for (let i = 0; i < n; i++) oval(c, x + (i - (n - 1) / 2) * 5, g.top + 20, 1.6, 1.6);
+    x += 24;
+  }
+}
+
 // ---------- the sky, painted once per world ----------
 export function sky(H, n) {
   const [top, mid, sun, planet, hills] = SKIES[n % SKIES.length];
@@ -142,7 +176,7 @@ export function sky(H, n) {
 const stars = Array.from({ length: 60 }, (_, i) => ({ x: (i * 83.7) % W, y: (i * 197.3) % 1000, z: 0.3 + ((i * 37) % 100) / 100 }));
 
 // ---------- one frame ----------
-export function draw(c, g, fx, bg, calm) {
+export function draw(c, g, fx, bg, calm, demo) {
   c.drawImage(bg, 0, 0, W, g.H);
   c.fillStyle = '#fff';
   for (const s of stars) {
@@ -162,9 +196,28 @@ export function draw(c, g, fx, bg, calm) {
   }
 
   for (const b of g.shots) {
-    c.fillStyle = '#8ff5ec66'; c.fillRect(b.x - 2.6, b.y - 8, 5.2, 18);
-    c.fillStyle = '#f2fffb'; c.fillRect(b.x - 1.2, b.y - 8, 2.4, 13);
+    if (b.laser) {
+      const w = 2 + b.laser * 1.5;
+      c.fillStyle = '#a98bff66'; c.fillRect(b.x - w * 1.5, b.y - 14, w * 3, 52);
+      c.fillStyle = '#d9caff'; c.fillRect(b.x - w * 0.8, b.y - 14, w * 1.6, 46);
+      c.fillStyle = '#fff'; c.fillRect(b.x - w * 0.35, b.y - 14, w * 0.7, 42);
+      continue;
+    }
+    const turn = b.vx ? Math.atan2(b.vx, -b.vy) : 0, k = b.small ? 0.8 : 1;
+    if (turn) { c.save(); c.translate(b.x, b.y); c.rotate(turn); c.translate(-b.x, -b.y); }
+    c.fillStyle = b.vx ? '#ffe08a66' : '#8ff5ec66'; c.fillRect(b.x - 2.6 * k, b.y - 8, 5.2 * k, 18 * k);
+    c.fillStyle = b.vx ? '#fff8dc' : '#f2fffb'; c.fillRect(b.x - 1.2 * k, b.y - 8, 2.4 * k, 13 * k);
+    if (turn) c.restore();
   }
+  for (const m of g.missiles) {
+    c.save(); c.translate(m.x, m.y); c.rotate(m.a);
+    c.fillStyle = '#ffd98a'; oval(c, 0, 10, 2, 5 + Math.sin(g.t * 60) * 2);
+    c.fillStyle = '#8f2437'; c.fillRect(-4.5, 3, 9, 3.4);
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -8); c.quadraticCurveTo(4, -3, 2.6, 7); c.lineTo(-2.6, 7); c.quadraticCurveTo(-4, -3, 0, -8); c.fill();
+    c.restore();
+  }
+  for (const b of g.bubbles) bubble(c, b, g.t);
+  if (!demo) rack(c, g);
   for (const b of g.bolts) {
     stamp(c, glow('#ff4d3d'), b.x, b.y, 0, 0.5);
     c.fillStyle = '#3a0618'; oval(c, b.x, b.y, 5.8, 7.6);
@@ -174,10 +227,17 @@ export function draw(c, g, fx, bg, calm) {
   const s = g.ship;
   if (g.freed) { stamp(c, glow('#8ff5ec'), g.freed.x, g.freed.y); stamp(c, sprites.ship, g.freed.x, g.freed.y, g.freed.a); }
   if (s.up && !(s.inv > 0 && Math.floor(g.t * 12) % 2)) {
+    const out = s.twin ? 28 : 15;
+    for (let i = s.side - 1; i >= 0; i--) for (const m of [-1, 1]) {
+      const x = s.x + m * (out + i * 9), y = s.y + 5 + i * 4;
+      c.fillStyle = '#1b8f9c'; c.fillRect(Math.min(x, x - m * 8), y, 8, 3);
+      c.fillStyle = '#0d5b66'; c.fillRect(x - 2.8, y - 6, 5.6, 13); c.fillStyle = '#8ff5ec'; c.fillRect(x - 1.4, y - 9, 2.8, 8);
+    }
     for (const x of s.twin ? [s.x - 13, s.x + 13] : [s.x]) {
       const l = 8 + Math.sin(g.t * 50) * 2.5;
       c.fillStyle = '#ffd98a'; oval(c, x, s.y + 13 + l / 2, 2.6, l); c.fillStyle = '#fff'; oval(c, x, s.y + 13 + l / 4, 1.3, l / 2);
       stamp(c, sprites.ship, x, s.y, fx.lean);
+      if (s.gun) { c.fillStyle = COLORS[s.gun]; oval(c, x, s.y - 14, 2 + s.gunLv * 0.5, 3.4); }
     }
   }
 

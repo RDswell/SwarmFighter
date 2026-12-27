@@ -41,7 +41,13 @@ with sync_playwright() as p:
           g.foes.filter(f=>f.kind==='moth').slice(2,4).forEach(f=>dive(g,f));
           for(let i=0;i<500&&!(q.st==='beam'&&q.beam>1);i++){g.diveT=9;g.ship.inv=9;s.advance(1/120)}g.ship.inv=0}"""); page.wait_for_timeout(30); shot('beam')
         page.evaluate("()=>{const g=swarmfighter.g;g.foes.forEach(f=>{if(f.st==='snare')f.st='home'});g.ship.up=true;g.ship.inv=0;g.ship.twin=true;g.bolts=[{x:120,y:g.shipY-60,vx:0,vy:9}];g.score=24680;g.lives=1}"); page.wait_for_timeout(50); shot('twin')
-        page.evaluate("()=>{const g=swarmfighter.g;g.lives=0;g.ship.up=false;g.ship.back=0}"); page.wait_for_timeout(1400)
+        page.evaluate("""async()=>{const {upgrade}=await import('/src/sim.js'),s=swarmfighter,g=s.g;g.foes.forEach(f=>f.hp=9);g.bolts=[];
+          const go=n=>{for(let i=0;i<n;i++){g.diveT=9;g.ship.inv=.01;g.ship.up=true;s.advance(1/120)}};
+          g.ship.twin=false;for(const k of ['side','side','missile','missile','spread','spread'])upgrade(g,k);
+          const {step}=await import('/src/sim.js');for(let i=0;i<130;i++){g.diveT=9;g.ship.inv=9;step(g,1/120,{x:150,y:g.shipY-70,fire:true})}
+          g.ship.inv=0;g.bubbles=['side','spread','laser','missile','points'].map((kind,i)=>({x:40+i*70,y:g.shipY-190+(i%2)*40,kind,t:0}));s.paintFrame()}"""); shot('power')
+        page.evaluate("""async()=>{const {upgrade,step}=await import('/src/sim.js'),g=swarmfighter.g;g.ev.length=0;upgrade(g,'laser');g.bubbles=[];g.ship.twin=true;g.shots=[];for(let i=0;i<90;i++){g.diveT=9;g.ship.inv=9;step(g,1/120,{x:200,fire:true})}g.ship.inv=0;swarmfighter.paintFrame()}"""); shot('laser')
+        page.evaluate("()=>{const g=swarmfighter.g;g.score=24680;g.lives=0;g.ship.up=false;g.ship.back=0}"); page.wait_for_timeout(1400)
         assert page.evaluate("swarmfighter.mode") == 'over'; shot('over')
         page.tap('#again'); assert page.evaluate("[swarmfighter.mode, swarmfighter.g.score]") == ['play', 0]
         ms = page.evaluate("()=>{const t=performance.now();for(let i=0;i<60;i++)swarmfighter.paintFrame();return (performance.now()-t)/60}")

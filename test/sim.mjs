@@ -1,6 +1,6 @@
 // node test/sim.mjs  - checks the rules, then lets the demo player play whole games.
 import assert from 'node:assert/strict';
-import { newGame, step, dive, formation, isParade, W, CLIMB } from '../src/sim.js';
+import { newGame, step, dive, formation, isParade, upgrade, W, CLIMB, UPGRADES } from '../src/sim.js';
 import { bot } from '../src/bot.js';
 
 const DT = 1 / 120;
@@ -55,6 +55,28 @@ for (const H of [560, 640, 780]) {
   go(9999); assert.equal(g.ship.y, g.shipY, 'bottom limit');
 }
 
+// upgrades: bubbles drop, can be caught or missed, grow, swap, and shrink when a ship is lost
+{
+  const g = newGame(); settle(g); const s = g.ship;
+  const tick = (n = 1, i = {}) => { for (let k = 0; k < n; k++) { g.diveT = 9; step(g, DT, i); } };
+  g.nextDrop = 1; g.shots.push({ x: g.foes[0].x, y: g.foes[0].y }); g.foes[0].hp = 1; tick();
+  assert.equal(g.bubbles.length, 1, 'a destroyed enemy drops a bubble');
+  g.bubbles = [{ x: 40, y: s.y, kind: 'side', t: 0 }]; tick(300); assert.ok(!s.side && !g.bubbles.length, 'missed bubbles leave');
+  for (const k of ['side', 'spread', 'missile']) { g.bubbles = [{ x: s.x, y: s.y, kind: k, t: 0 }]; tick(); }
+  assert.deepEqual([s.side, s.gun, s.gunLv, s.missile], [1, 'spread', 1, 1]);
+  for (let i = 0; i < 9; i++) for (const k in UPGRADES) if (k !== 'laser') upgrade(g, k);
+  assert.deepEqual([s.side, s.gunLv, s.missile], [2, 3, 3], 'levels stop at the top');
+  upgrade(g, 'laser'); assert.deepEqual([s.gun, s.gunLv], ['laser', 3], 'swapping keeps the level');
+  g.bolts = [{ x: s.x, y: s.y, vx: 0, vy: 1 }]; tick();
+  assert.deepEqual([s.up, s.side, s.gunLv, s.missile], [false, 1, 2, 2], 'a lost ship costs one level');
+}
+for (const [kind, secs] of [['laser', 3], ['spread', 3], ['side', 3], ['missile', 8]]) { // every weapon really destroys things
+  const g = newGame(); settle(g); g.nextDrop = 999; for (let i = 0; i < 3; i++) upgrade(g, kind);
+  const plain = newGame(); settle(plain); plain.nextDrop = 999;
+  for (const q of [g, plain]) for (let i = 0; i < secs / DT; i++) { q.diveT = 9; q.ship.inv = 9; step(q, DT, { fire: true }); }
+  assert.ok(g.foes.length < plain.foes.length, kind + ' beats the plain gun: ' + g.foes.length + ' against ' + plain.foes.length);
+}
+
 // doing nothing loses
 { const g = newGame(); run(g, 240); assert.equal(g.phase, 'over', 'idle player loses'); }
 
@@ -65,18 +87,19 @@ for (const H of [560, 640, 780]) {
 const res = [];
 for (let seed = 1; seed <= 24; seed++) {
   const g = newGame({ seed, H: seed % 2 ? 640 : 780 });
-  let twin = 0, tick = 0, inp = {}, slow = 0, was = 1, since = 0;
+  let twin = 0, power = 0, tick = 0, inp = {}, slow = 0, was = 1, since = 0;
   while (g.phase !== 'over' && g.t < 1500) {
     if (tick++ % 8 === 0) { inp = bot(g); if (seed % 3 === 0) inp.y = g.shipY - CLIMB * (0.5 + 0.5 * Math.sin(g.t)); }
     step(g, DT, inp);
     if (g.ev.some((e) => e.e === 'twin')) twin++;
+    power += g.ev.filter((e) => e.e === 'power').length;
     g.ev.length = 0;
     if (g.stage !== was) { was = g.stage; since = g.t; }
     slow = Math.max(slow, g.t - since);
     assert.ok(Number.isFinite(g.score) && Number.isFinite(g.ship.x));
     for (const f of g.foes) assert.ok(Number.isFinite(f.x + f.y + f.a));
   }
-  res.push({ seed, stage: g.stage, score: g.score, secs: Math.round(g.t), twin, slow: Math.round(slow), acc: Math.round(100 * g.hits / g.fired) });
+  res.push({ seed, stage: g.stage, score: g.score, secs: Math.round(g.t), twin, power, slow: Math.round(slow), acc: Math.round(100 * g.hits / g.fired) });
 }
 console.table(res);
 assert.ok(res.every((r) => r.slow < 240), 'no stage gets stuck');

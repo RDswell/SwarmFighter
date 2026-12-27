@@ -3,7 +3,7 @@
 An arcade swarm shooter for iPhone, inspired by the fixed-screen space shooters of the early 1980s, with its own
 name, creatures, art and sound. It runs in Safari and can be added to the Home Screen.
 
-**Version 0.1.1.** Step 1 of [PLAN.md](PLAN.md) is done.
+**Version 0.2.** Steps 1 and 2 of [PLAN.md](PLAN.md) are done.
 
 ## How to play
 
@@ -12,9 +12,24 @@ name, creatures, art and sound. It runs in Safari and can be added to the Home S
 - **The swarm** flies in, settles into a shape, then dives. Creatures caught mid-dive are worth double.
 - **Queens** take two hits. Some stop above you and open a beam. If it catches you, you lose that ship.
 - **Get it back:** hit the queen that has it. The ship flies home and joins you, so you have **twin ships** with double fire.
+- **Catch bubbles.** Destroyed enemies sometimes drop one, and each holds an upgrade. Catch the same one again to make it stronger.
+- **Losing a ship** costs one level of every upgrade. A better armed ship also draws a fiercer swarm.
 - **Every fourth stage is a parade.** Nothing shoots. Hit all 40 for 10,000 points.
-- An extra ship arrives at 20,000 points, at 60,000, and every 60,000 after that.
+- An extra ship arrives at 20,000 points, at 60,000, and every 100,000 after that.
 - On a computer: arrow keys or WASD to fly, space to fire, P to pause.
+
+## Upgrades
+
+| Bubble | What it does | Levels |
+|---|---|---|
+| Side guns (green) | Extra guns on your wings, firing straight ahead | 2: two guns, then four |
+| Spread shot (yellow) | A fan of shots | 3: three, five, then seven shots |
+| Laser (violet) | A beam that passes through enemies | 3: wider and deeper, then double damage |
+| Missiles (pink) | Seek out enemies and burst on impact | 3: one, two, then two more often |
+| Star (white) | 1,000 points, once your ship is fully upgraded | |
+
+Spread shot and laser both fit the ship's nose, so catching one swaps out the other but keeps its level. Side guns and
+missiles work with either.
 
 ## Run it
 

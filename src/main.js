@@ -1,4 +1,4 @@
-import { W, CLIMB, newGame, step, resize, isParade } from './sim.js';
+import { W, CLIMB, UPGRADES, newGame, step, resize, isParade } from './sim.js';
 import { bot } from './bot.js';
 import { prepare, sky, draw, COLORS, SKIES } from './art.js';
 import { sound, wake, hush, play } from './sound.js';
@@ -117,13 +117,22 @@ function sparks(x, y, col, n, speed) {
   }
   fx.bits.push({ x, y, vx: 0, vy: 0, ring: speed * 0.22, col, life: 0.35, max: 0.35 });
 }
+const NAMES = { side: 'Side guns', spread: 'Spread shot', laser: 'Laser', missile: 'Missiles' };
+let taught = store.get('bubbles', false);
 const count = (n) => n + (n === 1 ? ' hit' : ' hits');
 function events(real) {
   for (const e of g.ev) {
     if (real) play(e);
     if (e.e === 'boom') { sparks(e.x, e.y, COLORS[e.kind], calm ? 5 : 13, 130); if (e.pts) fx.words.push({ x: e.x, y: e.y, text: e.pts, life: 0.8 }); }
     if (e.e === 'crash') { sparks(e.x, e.y, '#8ff5ec', 34, 210); if (!calm) fx.shake = 1; }
+    if (e.e === 'blast') sparks(e.x, e.y, '#ffd98a', calm ? 3 : 9, 150);
+    if (e.e === 'power') {
+      sparks(e.x, e.y, COLORS[e.kind], calm ? 4 : 12, 110);
+      const top = e.level === UPGRADES[e.kind];
+      fx.words.push({ x: Math.max(80, Math.min(W - 80, e.x)), y: e.y - 26, text: e.level ? NAMES[e.kind] + (top ? ' max' : e.level > 1 ? ' ' + e.level : '') : '1000', life: 1.3 });
+    }
     if (!real) continue;
+    if (e.e === 'bubble' && !taught) { taught = true; store.set('bubbles', true); say('Catch the bubble', 'It upgrades your ship', 2.4); }
     if (e.e === 'snared') say('Snared!', 'Hit the queen that has your ship', 2.6);
     if (e.e === 'freed') say('Ship freed!');
     if (e.e === 'twin') say('Twin ships', 'Double fire');
@@ -167,7 +176,7 @@ function paintFrame() {
   backdrop();
   const k = cv.width / W, s = fx.shake * fx.shake * 7;
   c.setTransform(k, 0, 0, k, (Math.random() - 0.5) * s * k, (Math.random() - 0.5) * s * k);
-  draw(c, g, fx, bg, calm);
+  draw(c, g, fx, bg, calm, mode === 'title');
 }
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;

@@ -25,9 +25,15 @@ Each step ends with something you can play. Play it, say what felt good or bad, 
 - [x] Score, best score, extra ships, pause, sound
 - [x] Automatic tests
 
-### Step 2: feel (0.2)
+### Step 2: upgrades (done, version 0.2)
 
-Play on a real iPhone and tune it before adding more.
+- [x] Bubbles that drop from destroyed enemies
+- [x] Side guns, spread shot, laser and homing missiles, each with levels
+- [x] Tougher, fiercer enemies to match a stronger ship
+
+### Step 3: feel (0.3)
+
+Play on a real iPhone and tune it before adding more creatures.
 
 - [ ] Tune drag speed, fire rate and early difficulty from your notes
 - [ ] A choice of drag speed, and left- or right-handed pause button
@@ -36,15 +42,15 @@ Play on a real iPhone and tune it before adding more.
 
 **Done when:** a first-time player reaches stage 3 within three tries.
 
-### Step 3: the Flare, our own twist (0.3)
+### Step 4: the Flare, our own twist (0.4)
 
-- [ ] Creatures hit while diving drop light; catching it fills your lamp
+- [ ] Creatures hit while diving fill your lamp with light
 - [ ] A full lamp releases a Flare with a second finger: it clears shots and stuns divers
 - [ ] Holding a full lamp scores more, so using it is a real choice
 
 **Done when:** skilled players sometimes choose not to use it.
 
-### Step 4: more swarm (0.4)
+### Step 5: more swarm (0.5)
 
 - [ ] Beetles with a shield you must hit from the side
 - [ ] Mites that split, and moths that swap places
@@ -53,21 +59,21 @@ Play on a real iPhone and tune it before adding more.
 
 **Done when:** stages 1 to 16 each have something new.
 
-### Step 5: reasons to come back (0.5)
+### Step 6: reasons to come back (0.6)
 
 - [ ] A daily swarm, the same for everyone, one try a day
 - [ ] Three ships to unlock, each with its own way of firing
 - [ ] Goals such as "a perfect parade" or "rescue three ships in one game"
 - [ ] A score picture to share with friends
 
-### Step 6: ready for everyone (0.9)
+### Step 7: ready for everyone (0.9)
 
 - [ ] Easy mode and slower shots
 - [ ] Shapes as well as colours for danger, tested for colour blindness
 - [ ] Steady speed on older iPhones, and low battery use
 - [ ] Game controller support
 
-### Step 7: the App Store (1.0)
+### Step 8: the App Store (1.0)
 
 - [ ] Wrap the game as an iPhone app with Capacitor
 - [ ] Vibration, which Safari does not offer to web games
@@ -78,13 +84,16 @@ Play on a real iPhone and tune it before adding more.
 
 ## Difficulty now
 
+With no upgrades. Each upgrade level adds a little more to all three.
+
 | | Stage 1 | Stage 5 | Stage 10 |
 |---|---|---|---|
 | Shot speed (units a second) | 184 | 220 | 265 |
 | Creatures diving at once | 2 | 4 | 7 |
 | Longest wait between dives, before chance | 1.7 s | 1.3 s | 0.9 s |
 
-The demo player reaches between stage 3 and stage 14.
+Shells thicken too: queens every 3 stages, moths and mites every 5. In 24 test games the demo player lasted from about
+1 to 7 minutes and reached between stage 2 and stage 31.
 
 ## Questions for you
 
