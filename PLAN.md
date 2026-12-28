@@ -76,7 +76,7 @@ Not included: a shared table of everyone's scores. That needs a server, or Game 
 
 Measured: enemy shots keep a contrast of at least 3.4 to 1 with every sky, for normal sight and for simulated red, green and
 blue colour blindness, and at least 9.6 to 1 in Clear view. A busy late stage takes about 10 of the 16.7 milliseconds
-available per frame with a desktop processor slowed to a sixth. Simulated beginners reach a middle stage of 12 on Easy against 3 on Normal.
+available per frame with a desktop processor slowed to a sixth. Simulated beginners reach stage 13 in a typical game on Easy, against about stage 4 on Normal.
 
 Still to check on real phones: an older iPhone, a controller in Safari, and people with colour blindness.
 
