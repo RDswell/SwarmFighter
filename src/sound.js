@@ -42,7 +42,7 @@ const plays = {
   bolt: () => tone(520, 190, 0.16, { type: 'sawtooth', vol: 0.03 }),
   dive: () => tone(980, 260, 0.75, { type: 'triangle', vol: 0.05 }),
   dent: () => tone(300, 620, 0.09, { vol: 0.07 }),
-  boom: (e) => { burst(e.kind === 'queen' ? 1500 : 2600, e.kind === 'queen' ? 0.4 : 0.2, 0.3); tone({ mite: 700, raider: 560, queen: 420, mitelet: 900 }[e.kind] || 520, 110, 0.18, { vol: 0.07 }); },
+  boom: (e) => { burst(e.kind === 'carrier' ? 1500 : 2600, e.kind === 'carrier' ? 0.4 : 0.2, 0.3); tone({ drone: 700, raider: 560, carrier: 420, pod: 900 }[e.kind] || 520, 110, 0.18, { vol: 0.07 }); },
   crash: () => { burst(900, 1.1, 0.6); tone(240, 40, 0.9, { type: 'sawtooth', vol: 0.12 }); },
   beam: () => { for (let i = 0; i < 9; i++) tone(260 + i * 22, 460 + i * 22, 0.3, { type: 'sine', vol: 0.09, at: i * 0.3 }); },
   snared: () => tune([740, 622, 554, 494, 415, 370], 0.16, 0.12),

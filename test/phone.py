@@ -48,7 +48,7 @@ with sync_playwright() as p:
         page.tap('#paused [data-open=settings]'); page.tap('[data-set=hand][value=right]'); page.tap('#settings .done')
         assert page.evaluate("[swarmfighter.mode, swarmfighter.g.t]") == ['paused', t]
         page.tap('#resume')
-        page.evaluate("""async()=>{const {dive}=await import('/src/sim.js'),s=swarmfighter,g=s.g;const q=g.foes.find(f=>f.kind==='queen');dive(g,q,true);
+        page.evaluate("""async()=>{const {dive}=await import('/src/sim.js'),s=swarmfighter,g=s.g;const q=g.foes.find(f=>f.kind==='carrier');dive(g,q,true);
           g.foes.filter(f=>f.kind==='raider').slice(2,4).forEach(f=>dive(g,f));
           for(let i=0;i<500&&!(q.st==='beam'&&q.beam>1);i++){g.diveT=9;g.ship.inv=9;s.advance(1/120)}g.ship.inv=0}"""); page.wait_for_timeout(30); shot('beam')
         page.evaluate("()=>{const g=swarmfighter.g;g.foes.forEach(f=>{if(f.st==='snare')f.st='home'});g.ship.up=true;g.ship.inv=0;g.ship.twin=true;g.bolts=[{x:120,y:g.shipY-60,vx:0,vy:9}];g.score=24680;g.lives=1}"); page.wait_for_timeout(50); shot('twin')

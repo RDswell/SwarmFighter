@@ -11,7 +11,7 @@ export const GOALS = [
   { id: 'perfect', name: 'Hit all 40 in a parade', test: (r) => r.perfect >= 1 },
   { id: 'whole', name: 'Reach stage 6 without losing a ship', test: (r) => r.stage >= 6 && !r.lost },
   { id: 'rescue3', name: 'Win back 3 ships in one game', test: (r) => r.rescues >= 3 },
-  { id: 'worm', name: 'Defeat the Long Worm', test: (r) => r.felled.wormhead },
+  { id: 'worm', name: 'Defeat the Convoy', test: (r) => r.felled.convoy },
   { id: 's150', name: 'Score 150,000', test: (r) => r.score >= 150000 },
 ];
 export const SHIPS = [

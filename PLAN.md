@@ -6,7 +6,7 @@
 
 1. **Playable in two seconds.** Tap Play, drag, done.
 2. **Every loss feels like your own fault.** Dives are readable, shots are bright, the ship's hit area is small.
-3. **One tempting risk.** Letting a queen take your ship is how you get twin ships.
+3. **One tempting risk.** Letting a carrier take your ship is how you get twin ships.
 4. **Games of 2 to 5 minutes,** with a reason to say "one more".
 5. **Its own world.** The feel of an arcade classic, but nobody else's name, sprites, sounds or levels.
 
@@ -18,9 +18,9 @@ Each step ends with something you can play. Play it, say what felt good or bad, 
 
 - [x] One-thumb flying with automatic fire
 - [x] Flying up and down as well as sideways
-- [x] Mites, raiders and queens that fly in, form up and dive
+- [x] Drones, raiders and carriers that fly in, form up and dive
 - [x] Five swarm shapes and four skies
-- [x] Queen's beam, rescue, twin ships
+- [x] Carrier's beam, rescue, twin ships
 - [x] Parade every fourth stage
 - [x] Score, best score, extra ships, pause, sound
 - [x] Automatic tests
@@ -36,14 +36,14 @@ Each step ends with something you can play. Play it, say what felt good or bad, 
 - [x] Early difficulty tuned with a simulated beginner
 - [x] A choice of drag speed, and left- or right-handed pause button
 - [x] Music that speeds up as the swarm thins out
-- [x] Bigger moments: a slow-motion beat on a rescue, a swarm that flinches when a queen falls
+- [x] Bigger moments: a slow-motion beat on a rescue, a swarm that flinches when a carrier falls
 
 **Goal:** a first-time player reaches stage 3 within three tries. The simulated beginner does so in about 3 of 4 single
 games. Still to check with real people on a real iPhone; notes from play are welcome at every step.
 
 ### Step 4: the Flare, our own twist (done, version 0.4)
 
-- [x] Creatures hit while diving fill your lamp: seven hits, and a queen counts double
+- [x] Craft hit while diving fill your lamp: seven hits, and a carrier counts double
 - [x] A second finger, or the lamp button, sets off a Flare that clears shots and stuns attackers
 - [x] A full lamp pays 1.5 times the points, and is lost with your ship, so using it is a real choice
 
@@ -52,10 +52,10 @@ games. Still to check with real people on a real iPhone; notes from play are wel
 
 ### Step 5: more swarm (done, version 0.5)
 
-- [x] Beetles with a shield you must hit from the side
-- [x] Mites that split, raiders that swap places, mites that dive in a stream
-- [x] Wisps that fade from sight, and embers that burst into sparks
-- [x] A giant every eighth stage: the Swarm Leader, the Long Worm, the Lantern
+- [x] Bulwarks with a shield you must hit from the side
+- [x] Twinpods that split, raiders that swap places, drones that dive in a stream
+- [x] Phantoms that fade from sight, and fireships that burst into sparks
+- [x] A giant every eighth stage: the Swarm Leader, the Convoy, the Citadel
 - [x] Something new in every stage from 1 to 16
 
 ### Step 6: reasons to come back (done, version 0.6)
@@ -90,11 +90,11 @@ With no upgrades. Each upgrade level adds a little more to all three.
 | | Stage 1 | Stage 5 | Stage 10 |
 |---|---|---|---|
 | Shot speed (units a second) | 184 | 220 | 265 |
-| Creatures diving at once | 2 | 4 | 7 |
+| Craft diving at once | 2 | 4 | 7 |
 | Longest wait between dives, before chance | 1.7 s | 1.3 s | 0.9 s |
 
-Shells thicken too: queens every 3 stages, raiders and mites every 5. In 24 test games the demo player lasted from about
-1 to 9 minutes and reached between stage 2 and stage 31. From stage 8 queens fire three shots at once, and from stage 12
+Shells thicken too: carriers every 3 stages, raiders and drones every 5. In 24 test games the demo player lasted from about
+1 to 9 minutes and reached between stage 2 and stage 31. From stage 8 carriers fire three shots at once, and from stage 12
 raiders fire two.
 
 ## Questions for you

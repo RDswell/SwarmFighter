@@ -256,7 +256,7 @@ function events(real) {
     if (e.e === 'flare') { store.set('flares', ++lit); if (sayT > 0 && $('say1').textContent === 'Lamp full') sayT = 0.01; }
     if (e.e === 'freed') { fx.slow = 0.7; sparks(g.freed?.x ?? W / 2, g.freed?.y ?? H / 3, '#8ff5ec', calm ? 6 : 22, 190); }
     if (e.e === 'bubble' && !taught) { taught = true; store.set('bubbles', true); say('Catch the bubble', 'It upgrades your ship', 2.4); }
-    if (e.e === 'snared') say('Snared!', 'Hit the queen that has your ship', 2.6);
+    if (e.e === 'snared') say('Snared!', 'Hit the carrier that has your ship', 2.6);
     if (e.e === 'freed') say('Ship freed!');
     if (e.e === 'twin') say('Twin ships', 'Double fire');
     if (e.e === 'life') say('Extra ship');
