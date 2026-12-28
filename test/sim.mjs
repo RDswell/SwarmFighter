@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { newGame, nextStage, step, dive, formation, isParade, upgrade, LAMP, lampFull, NEWS, SHIELD, isGiant, giantLeft, glowOf, W, CLIMB, UPGRADES } from '../src/sim.js';
 import { bot } from '../src/bot.js';
 import { dailyFor, dateKey, TWISTS } from '../src/daily.js';
+import { newPace, pace, applied } from '../src/pace.js';
 import { newRun, note, check, stars, GOALS, SHIPS } from '../src/goals.js';
 
 const DT = 1 / 120;
@@ -196,18 +197,30 @@ console.table(res);
 assert.ok(res.every((r) => r.slow < 240), 'no stage gets stuck');
 assert.ok(res.filter((r) => r.stage >= 3).length > 12, 'most games pass stage 2');
 
+// detail drops only when that helps, and comes back when it does not
+{
+  const play = (p, dt, secs) => { for (let t = 0; t < secs; t += dt(p.level)) { pace(p, dt(p.level)); if (p.change) applied(p); } return p.level; };
+  assert.equal(play(newPace(), () => 1 / 60, 60), 0, 'a fast phone keeps full detail');
+  assert.equal(play(newPace(), (l) => [0.034, 0.017, 0.017][l], 60), 1, 'a slow phone settles where it is smooth');
+  assert.equal(play(newPace(), (l) => [0.05, 0.034, 0.017][l], 60), 2);
+  assert.equal(play(newPace(), () => 1 / 30, 60), 0, 'Low Power Mode keeps full detail');
+}
+
 // a beginner: slow to react, shaky aim, only looks a few times a second
-const first = [];
-for (let seed = 1; seed <= 60; seed++) {
-  const g = newGame({ seed, H: 780 }); let tick = 0, inp = {}, r = seed * 7919;
+const first = [], gentle = [];
+for (const easy of [false, true]) for (let seed = 1; seed <= 60; seed++) {
+  const g = newGame({ seed, H: 780, easy }); let tick = 0, inp = {}, r = seed * 7919;
   while (g.phase !== 'over' && g.t < 900) {
     if (tick++ % 42 === 0) { inp = bot(g); r = (r * 16807) % 2147483647; inp.x += ((r / 2147483647) - 0.5) * 90; }
     step(g, DT, inp); g.ev.length = 0;
   }
-  first.push(g.stage);
+  (easy ? gentle : first).push(g.stage);
 }
 const reach3 = first.filter((s) => s >= 3).length / first.length;
 console.log('beginner stages', first.sort((a, b) => a - b).join(' '), '- reaches stage 3 in', Math.round(reach3 * 100) + '% of games');
+const mid = (a) => a.sort((p, q) => p - q)[a.length >> 1];
+console.log('on Easy          ', gentle.sort((a, b) => a - b).join(' '));
+assert.ok(gentle.filter((s) => s >= 3).length >= 57, 'Easy lets almost every beginner through'); assert.ok(mid(gentle) >= mid(first) + 3);
 assert.ok(1 - (1 - reach3) ** 3 > 0.85, 'a beginner should usually reach stage 3 within three tries');
 
 // is holding a full lamp a real choice? the same player, three habits

@@ -82,6 +82,20 @@ with sync_playwright() as p:
         page.evaluate("()=>{swarmfighter.g.score=4321}"); page.tap('#pause'); page.tap('#quit'); shot('dailyover'); assert 'Daily swarm' in page.inner_text('#record')
         page.tap('#again'); assert page.evaluate("swarmfighter.kind") == 'practice'; page.evaluate("()=>{swarmfighter.g.score=999999}"); page.tap('#pause'); page.tap('#quit'); page.tap('#home')
         page.reload(); page.wait_for_timeout(200); assert '4,321' in page.inner_text('#daily1') and page.inner_text('#best') == '24,680', 'practice never counts'
+        # easy mode keeps its own best score, and clear view repaints the sky
+        page.tap('#title [data-open=settings]'); page.tap('[data-set=level][value=easy]'); page.tap('[data-set=view][value=on]'); shot('settings2'); page.tap('#settings .done')
+        assert page.inner_text('#best') == '0' and 'Easy' in page.inner_text('#bestNote'); page.tap('#play'); assert page.evaluate("[swarmfighter.g.easy, swarmfighter.g.lives]") == [True, 5]
+        page.evaluate(SETTLE); page.evaluate("()=>{const g=swarmfighter.g;g.bolts=[[120,-90],[190,-160],[250,-60],[300,-220],[60,-250]].map(([x,y])=>({x,y:g.shipY+y,vx:0,vy:1}));g.bubbles=[{x:215,y:g.shipY-110,kind:'side',t:0}]}"); page.wait_for_timeout(60); shot('clear')
+        page.tap('#pause'); page.wait_for_timeout(120); assert not page.evaluate("swarmfighter.ticking"), 'rests while paused'
+        # a game controller: fly, flare, pause, resume, and walk the menus
+        page.evaluate("()=>{window.P={connected:true,axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))};navigator.getGamepads=()=>[P];dispatchEvent(new Event('gamepadconnected'))}")
+        press = lambda i: (page.evaluate("i=>{P.buttons[i].pressed=true}", i), page.wait_for_timeout(150), page.evaluate("i=>{P.buttons[i].pressed=false}", i), page.wait_for_timeout(150))
+        press(9); assert page.evaluate("swarmfighter.mode") == 'play', 'Menu resumes'
+        page.evaluate("()=>{const g=swarmfighter.g;g.bolts=[];g.lamp=7;P.axes[0]=-1;P.axes[1]=-1}"); x, f = page.evaluate("[swarmfighter.g.ship.x, swarmfighter.g.fired]"); page.wait_for_timeout(400)
+        x2, f2, up = page.evaluate("[swarmfighter.g.ship.x, swarmfighter.g.fired, swarmfighter.g.shipY-swarmfighter.g.ship.y]"); assert x2 < x - 30 and f2 > f and up > 30, (x, x2, f, f2, up)
+        page.evaluate("()=>{P.axes=[0,0]}"); press(1); assert page.evaluate("swarmfighter.g.lamp") < 7, 'a face button flares'
+        press(9); assert page.evaluate("swarmfighter.mode") == 'paused'; press(13); press(13); assert page.evaluate("document.activeElement.id") == 'quit'; shot('pad'); press(0); assert page.evaluate("swarmfighter.mode") == 'over'
+        page.evaluate("()=>{navigator.getGamepads=()=>[]}"); page.tap('#home')
         # nothing hangs off the screen
         for sub in ('settings', 'ships', 'goals'):
             page.tap(f'#title [data-open={sub}]'); box = page.locator(f'#{sub} .go').bounding_box(); top = page.locator(f'#{sub} h2').bounding_box(); assert box['y'] + box['height'] < h - 4 and top['y'] > 4, (sub, box, top); page.tap(f'#{sub} .go')

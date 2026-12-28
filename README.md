@@ -3,7 +3,7 @@
 An arcade swarm shooter for iPhone, inspired by the fixed-screen space shooters of the early 1980s, with its own
 name, craft, art and sound. It runs in Safari and can be added to the Home Screen.
 
-**Version 0.7.** Steps 1 to 6 of [PLAN.md](PLAN.md) are done.
+**Version 0.9.** Steps 1 to 7 of [PLAN.md](PLAN.md) are done.
 
 ## How to play
 
@@ -22,7 +22,15 @@ name, craft, art and sound. It runs in Safari and can be added to the Home Scree
 - An extra ship arrives at 20,000 points, at 60,000, and every 100,000 after that.
 - On a computer: arrow keys or WASD to fly, space to fire, F for the Flare, P to pause.
 
-**Settings,** on the title and pause screens: drag speed, pause button on the left or right, music and sound.
+**Settings,** on the title and pause screens:
+
+- **Difficulty:** Easy has slower shots, fewer attackers, more upgrades and five ships. It keeps its own best score. The daily swarm
+  is always the same for everyone.
+- **Clear view:** a darker, plainer sky and bolder enemy shots.
+- Drag speed, pause button on the left or right, music and sound.
+
+**With a game controller:** stick or d-pad to fly, any face button except A for the Flare, Menu to pause. The ship fires by itself. In
+menus, A chooses and B goes back. Tap the screen once first, because iPhones only allow sound after a touch.
 
 ## Daily swarm, goals and ships
 
@@ -85,6 +93,7 @@ Then open http://localhost:8000. There is nothing to install or build.
 | `src/art.js` | Your ships, the skies and each frame, drawn with code |
 | `src/fleet.js` | Every other enemy craft |
 | `src/leader.js` | The Swarm Leader, drawn in layers |
+| `src/pace.js` | Lowers the detail on slower phones |
 | `src/sound.js` | Every sound and the music, made with code |
 | `src/main.js` | Touch, screens and the clock |
 

@@ -128,9 +128,12 @@ const swaps = (stage) => stage === 6 || stage === 10 || stage >= 13;
 const streams = (stage) => stage === 11 || stage >= 15;
 
 // ---------- setting up ----------
-export function newGame({ H = 720, top = 60, bottom = 112, seed = 1, stage = 1, hull = 'dart', day = null } = {}) {
+// what Easy changes: slower shots and dives, fewer at once, more upgrades, five ships
+const EASY = { shot: 0.68, dive: 0.82, wait: 1.55, crowd: 0.6, drop: 0.65, giant: 0.7, late: 4 };
+const ease = (g, k) => (g.easy ? EASY[k] : 1);
+export function newGame({ H = 720, top = 60, bottom = 112, seed = 1, stage = 1, hull = 'dart', day = null, easy = false } = {}) {
   const g = {
-    H, top, bottom, shipY: H - bottom, seed, hull: day?.hull || hull, day, t: 0, stage: stage - 1, score: 0, lives: day?.lives || 3, nextLife: 20000,
+    H, top, bottom, shipY: H - bottom, seed, hull: day?.hull || hull, day, t: 0, stage: stage - 1, score: 0, lives: day?.lives || (easy ? 5 : 3), easy: easy && !day, nextLife: 20000,
     ship: { x: W / 2, y: H - bottom, up: true, twin: false, inv: 0, back: 0, cool: 0, side: 0, missile: 0, gun: '', gunLv: 0, load: 1 },
     foes: [], shots: [], missiles: [], bubbles: [], nextDrop: 7, flinch: 0, scare: null, brave: 0, lamp: 0, flare: null, queue: [], swapT: 3, giant: null, bolts: [], freed: null, ev: [], phase: 'intro', pt: 0,
     fired: 0, hits: 0, paradeHits: 0, id: 0, diveT: 0, settle: 0,
@@ -181,7 +184,7 @@ export function nextStage(g) {
     [...mi.slice(0, 2), ...mi.slice(6, 11)], mi.slice(11)];
   groups.forEach((grp, w) => grp.forEach((slot, i) => {
     const f = makeFoe(g, slot.as || slot.kind);
-    f.hp += slot.as === 'twinpod' ? 0 : toughness(g.stage, slot.kind);
+    f.hp += slot.as === 'twinpod' ? 0 : toughness(g.easy ? Math.max(0, g.stage - EASY.late) : g.stage, slot.kind);
     const pairs = w === 0 || (w + g.stage) % 3 === 0;
     f.slot = { x: slot.x, y: slot.y };
     f.path = entryPath(g, w + g.stage - 1, pairs ? i % 2 === 1 : w % 2 === 1);
@@ -204,7 +207,7 @@ function firepower(s, hull) {
   return (s.gun !== 'laser' && s.gunLv < 3 && hull !== 'dart' && hull !== 'ripple' ? 1.4 : 1) * (s.gun === 'laser' ? (s.gunLv === 3 ? 2 : 1) : 1 + (s.gun === 'spread' ? s.gunLv * 1.1 : 0)) * (s.twin ? 2 : 1) + s.side * 1.5 + s.missile * 0.4;
 }
 function callGiant(g) {
-  const [kind] = giantOf(g.stage), k = firepower(g.ship, g.hull) ** 0.9 * (1 + Math.floor((g.stage - 8) / 24) * 0.5);
+  const [kind] = giantOf(g.stage), k = ease(g, 'giant') * firepower(g.ship, g.hull) ** 0.9 * (1 + Math.floor((g.stage - 8) / 24) * 0.5);
   const add = (kd, hp, o) => { const f = makeFoe(g, kd); Object.assign(f, { st: 'giant', x: W / 2, y: -90, hp: Math.round(hp * k), ...o }); f.max = f.hp; g.foes.push(f); return f; };
   g.shape = 'giant';
   g.giant = { kind, age: 0, tau: 0, shot: 3.4, call: 5, spin: 0, gifts: [0.66, 0.33], name: giantOf(g.stage)[1], more: true };
@@ -219,6 +222,7 @@ const giantHp = (g) => g.foes.reduce((n, f) => n + (f.st === 'giant' && BODY[g.g
 export const giantLeft = (g) => (g.giant ? Math.max(0, giantHp(g) / g.giant.max) : 0);
 function spray(g, x, y, angles, v) { // angle 0 is straight down
   if (!g.ship.up || g.bolts.length > 34 || g.phase !== 'play') return;
+  v *= ease(g, 'shot');
   for (const a of angles) g.bolts.push({ x, y, vx: Math.sin(a) * v, vy: Math.cos(a) * v });
   emit(g, 'bolt', { x });
 }
@@ -300,7 +304,7 @@ function dropBubble(g, x, y) {
   const maxed = s.side === UPGRADES.side && s.missile === UPGRADES.missile && s.gunLv === UPGRADES.spread;
   const kind = maxed && rnd(g) < 0.7 ? 'points' : bag[Math.floor(rnd(g) * bag.length)];
   g.bubbles.push({ x: clamp(x, 30, W - 30), y, kind, t: rnd(g) * 6 });
-  g.nextDrop = 20 + Math.floor(rnd(g) * 9);
+  g.nextDrop = Math.round((20 + Math.floor(rnd(g) * 9)) * ease(g, 'drop'));
   emit(g, 'bubble', { kind });
 }
 function moveBubbles(g, dt) {
@@ -426,10 +430,10 @@ function turnTo(f, a, k) {
 const heading = (vx, vy) => Math.atan2(-vx, vy);
 
 function shoot(g, f) {
-  const max = Math.min(16, 3 + Math.floor(g.stage / 2 + might(g) / 2));
+  const max = Math.ceil(Math.min(16, 3 + Math.floor(g.stage / 2 + might(g) / 2)) * ease(g, 'crowd'));
   if (g.bolts.length >= max || f.y > g.ship.y - 110 || f.y < 0 || !g.ship.up || g.flinch > 0) return;
   const fan = g.stage >= 8 && f.kind === 'carrier' ? [-55, 0, 55] : g.stage >= 12 && f.kind === 'raider' ? [-32, 32] : [0]; // later, carriers and raiders fire several
-  const v = Math.min(360, 175 + g.stage * 9 + might(g) * 7);
+  const v = Math.min(360, 175 + g.stage * 9 + might(g) * 7) * ease(g, 'shot');
   for (const o of fan) g.bolts.push({ x: f.x, y: f.y + 8, vx: clamp(((g.ship.x - f.x) / (g.ship.y - f.y)) * v * 0.7, -75, 75) + o, vy: v });
   emit(g, 'bolt', { x: f.x });
 }
@@ -446,7 +450,7 @@ export function dive(g, f, beam = false, lead = null) {
   } else if (f.kind === 'raider' || f.kind === 'bulwark' || f.kind === 'phantom') P = [[x, y], [X(x + d * 18), y - 24], [X(x + d * 52), y + 16], [X(W / 2 - d * 130), sy - 230], [X(W / 2 + d * 125), sy - 110], [X(tx), end]];
   else P = [[x, y], [X(x - d * 20), y - 20], [X(x - d * 46), y + 14], [X(tx + d * 60), (y + sy) / 2], [X(tx - d * 35), sy - 70], [X(tx), end]];
   f.path = curve(P); f.s = 0; f.st = 'path'; f.diving = true;
-  f.v = Math.min(350, KINDS[f.kind].dive + g.stage * 7);
+  f.v = Math.min(350, KINDS[f.kind].dive + g.stage * 7) * ease(g, 'dive');
   f.then = beam && f.kind === 'carrier' ? 'beam' : 'wrap';
   const L = lengthOf(f.path);
   f.fire = beam ? [] : g.stage === 1 ? [L * 0.35] : [L * 0.28, L * 0.42, ...(g.stage > 5 ? [L * 0.52] : [])];
@@ -457,7 +461,7 @@ function chooseDive(g) {
   const ready = g.foes.filter((f) => f.st === 'form');
   const out = g.foes.filter((f) => f.diving).length;
   const few = g.foes.length <= 6;
-  const cap = Math.min(12, 2 + Math.floor(g.stage / 2 + might(g) / 3)) + (few ? 1 : 0);
+  const cap = Math.max(1, Math.round((Math.min(12, 2 + Math.floor(g.stage / 2 + might(g) / 3)) + (few ? 1 : 0)) * ease(g, 'crowd')));
   if (!ready.length || out >= cap) return;
   const pick = (a) => a[Math.floor(rnd(g) * a.length)];
   const qs = ready.filter((f) => f.kind === 'carrier');
@@ -501,7 +505,7 @@ function killFoe(g, f) {
     emit(g, 'split');
   }
   if (f.kind === 'fireship' && !(f.stun > 0) && !isParade(g.stage) && f.y < g.ship.y - 130 && g.bolts.length < 24) {
-    for (const a of [-0.5, 0, 0.5]) g.bolts.push({ x: f.x, y: f.y, vx: Math.sin(a) * 150, vy: Math.cos(a) * 150 });
+    for (const a of [-0.5, 0, 0.5]) g.bolts.push({ x: f.x, y: f.y, vx: Math.sin(a) * 150 * ease(g, 'shot'), vy: Math.cos(a) * 150 * ease(g, 'shot') });
   }
   if (g.giant && f.kind === g.giant.kind) {
     g.purge = true; g.nextDrop = 0;
@@ -570,7 +574,7 @@ export function step(g, dt, input) {
       if (settled) g.settle = Math.min(1, g.settle + dt);
       if (settled && s.up && !g.flinch && (g.diveT -= dt) <= 0) {
         chooseDive(g);
-        g.diveT = Math.max(0.16, 1.75 - g.stage * 0.1 - might(g) * 0.1) * (g.foes.length < 8 ? 0.6 : 1) * (0.7 + rnd(g) * 0.6);
+        g.diveT = Math.max(0.16, 1.75 - g.stage * 0.1 - might(g) * 0.1) * (g.foes.length < 8 ? 0.6 : 1) * (0.7 + rnd(g) * 0.6) * ease(g, 'wait');
       }
     }
     collide(g);

@@ -67,12 +67,18 @@ games. Still to check with real people on a real iPhone; notes from play are wel
 
 Not included: a shared table of everyone's scores. That needs a server, or Game Center in step 8.
 
-### Step 7: ready for everyone (0.9)
+### Step 7: ready for everyone (done, version 0.9)
 
-- [ ] Easy mode and slower shots
-- [ ] Shapes as well as colours for danger, tested for colour blindness
-- [ ] Steady speed on older iPhones, and low battery use
-- [ ] Game controller support
+- [x] Easy mode: slower shots and dives, fewer at once, more upgrades, five ships, and its own best score
+- [x] Enemy shots are spiky stars, so shape as well as colour marks danger, and a Clear view setting makes them bolder on a dark sky
+- [x] Detail drops by itself on a phone that cannot keep up; menus draw half as often, and a paused game stops drawing
+- [x] Game controllers, in play and in the menus
+
+Measured: enemy shots keep a contrast of at least 3.4 to 1 with every sky, for normal sight and for simulated red, green and
+blue colour blindness, and at least 9.6 to 1 in Clear view. A busy late stage takes about 10 of the 16.7 milliseconds
+available per frame with a desktop processor slowed to a sixth. Simulated beginners reach a middle stage of 12 on Easy against 3 on Normal.
+
+Still to check on real phones: an older iPhone, a controller in Safari, and people with colour blindness.
 
 ### Step 8: the App Store (1.0)
 

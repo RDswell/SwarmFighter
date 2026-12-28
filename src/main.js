@@ -3,7 +3,8 @@ import { bot } from './bot.js';
 import { newRun, note, check, stars, GOALS, SHIPS } from './goals.js';
 import { dailyFor, dateKey, dateName } from './daily.js';
 import { scoreCard } from './card.js';
-import { prepare, sky, draw, icon, COLORS, SKIES } from './art.js';
+import { newPace, pace, applied, DETAIL } from './pace.js';
+import { look, prepare, sky, draw, icon, COLORS, SKIES } from './art.js';
 import { sound, wake, hush, play, music } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +26,9 @@ if (!DRAG[drag]) drag = 'normal';
 let kind = 'normal', run = newRun(), won = [];
 const done = store.get('goals', {});
 let hull = store.get('ship', 'dart'), daily = store.get('daily', {}), days = store.get('days', []);
+let level = store.get('level', 'normal'), view = store.get('view', 'off'), bestEasy = store.get('bestEasy', 0), shortGames = 0;
+const speed = newPace();
+let ticking = false;
 const unlocked = (q) => stars(done) >= q.stars;
 if (!SHIPS.some((q) => q.id === hull && unlocked(q))) hull = 'dart';
 sound.on = store.get('sound', true); sound.music = store.get('music', true);
@@ -35,7 +39,8 @@ function fit() {
   const inset = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
   const wide = Math.min(w, h * 0.66);
   scale = wide / W; H = h / scale;
-  const dpr = Math.min(3, devicePixelRatio || 1);
+  const dpr = Math.min(3, devicePixelRatio || 1) * DETAIL[speed.level];
+  look({ lite: speed.level > 0, clear: view === 'on' });
   cv.width = Math.round(wide * dpr); cv.height = Math.round(h * dpr);
   cv.style.width = wide + 'px'; cv.style.height = h + 'px';
   $('stage').style.width = wide + 'px';
@@ -61,12 +66,16 @@ function show(m) {
   if (m === 'ships') shipList();
   if (m === 'goals') goalList();
   if (m !== 'play') $('say').hidden = $('toast').hidden = true;
+  if (m === 'settings') $('levelRow').hidden = back !== 'title'; // a game keeps the difficulty it started with
+  if (document.body.classList.contains('pad')) buttons()[0]?.focus();
+  if (!ticking) { ticking = true; last = performance.now(); requestAnimationFrame(frame); }
 }
 const onTitle = () => mode === 'title' || (SUBS.includes(mode) && back === 'title');
 const frozen = () => mode === 'paused' || (SUBS.includes(mode) && back === 'paused');
 const played = () => daily.date === dateKey();
 function titleText() {
-  $('best').textContent = best.toLocaleString(); $('starCount').textContent = stars(done) + '/' + GOALS.length;
+  const easy = level === 'easy';
+  $('best').textContent = (easy ? bestEasy : best).toLocaleString(); $('bestNote').textContent = easy ? ' on Easy' : ''; $('starCount').textContent = stars(done) + '/' + GOALS.length;
   const day = dailyFor(dateKey());
   $('daily1').textContent = played() ? 'Today: ' + daily.score.toLocaleString() : 'Daily swarm';
   $('daily2').textContent = played() ? 'Practise it. New swarm tomorrow' : day.name + '. One try';
@@ -93,7 +102,7 @@ function start(what = 'normal') {
   wake();
   kind = what; run = newRun(); won = [];
   const day = kind === 'normal' ? null : dailyFor(kind === 'practice' ? daily.date : dateKey());
-  g = newGame({ ...world(), hull, day });
+  g = newGame({ ...world(), hull, day, easy: level === 'easy' });
   if (kind === 'daily') {
     daily = { date: day.date, score: 0 }; store.set('daily', daily);
     if (!days.includes(day.date)) store.set('days', (days = [...days, day.date].slice(-60)));
@@ -110,15 +119,16 @@ function resume() { wake(); held = null; flare = false; show('play'); }
 let result = null;
 function finish(quit = false) {
   keepDaily();
-  const record = kind === 'normal' && g.score > best;
-  if (record) store.set('best', (best = g.score));
+  const record = kind === 'normal' && g.score > (g.easy ? bestEasy : best);
+  if (record) g.easy ? store.set('bestEasy', (bestEasy = g.score)) : store.set('best', (best = g.score));
+  shortGames = !quit && kind === 'normal' && !g.easy && g.stage <= 2 ? shortGames + 1 : 0;
   $('overTitle').textContent = quit ? 'Game ended' : 'The swarm got through';
   $('final').textContent = g.score.toLocaleString();
-  $('record').textContent = record ? 'A new best!' : kind === 'normal' ? 'Best ' + best.toLocaleString() : kind === 'daily' ? 'Daily swarm, ' + dateName(g.day.date) : 'Practice. Your score for the day: ' + daily.score.toLocaleString();
-  $('tally').textContent = `Reached stage ${g.stage}. ${g.fired ? Math.min(100, Math.round((100 * g.hits) / g.fired)) : 0}% of your shots hit.`;
+  $('record').textContent = record ? (g.easy ? 'A new best on Easy!' : 'A new best!') : kind === 'normal' ? (g.easy ? 'Best on Easy ' + bestEasy.toLocaleString() : 'Best ' + best.toLocaleString()) : kind === 'daily' ? 'Daily swarm, ' + dateName(g.day.date) : 'Practice. Your score for the day: ' + daily.score.toLocaleString();
+  $('tally').textContent = `Reached stage ${g.stage}. ${g.fired ? Math.min(100, Math.round((100 * g.hits) / g.fired)) : 0}% of your shots hit.` + (shortGames >= 2 ? ' For a gentler start, try Easy in Settings.' : '');
   $('won').textContent = won.join('. '); $('won').hidden = !won.length;
   $('again').textContent = kind === 'normal' ? 'Play again' : 'Practise this swarm';
-  result = { score: g.score, stage: g.stage, hull: g.hull, record, line: g.day ? `${g.day.name}. ${kind === 'practice' ? 'Practice' : 'Daily swarm'}, ${dateName(g.day.date)}` : dateName(dateKey()) };
+  result = { score: g.score, stage: g.stage, hull: g.hull, record, line: g.day ? `${g.day.name}. ${kind === 'practice' ? 'Practice' : 'Daily swarm'}, ${dateName(g.day.date)}` : dateName(dateKey()) + (g.easy ? '. Easy' : '') };
   show('over');
 }
 async function showCard() {
@@ -186,7 +196,7 @@ for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEven
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) cv.addEventListener(n, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', (e) => { if (e.target.id !== 'cardPic') e.preventDefault(); });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' || e.key === 'p') { if (!e.repeat) mode === 'play' ? pause() : mode === 'paused' ? resume() : SUBS.includes(mode) ? show(back) : mode === 'card' && show('over'); return; }
+  if (e.key === 'Escape' || e.key === 'p') { if (!e.repeat) mode === 'play' ? pause() : goBack(); return; }
   if (mode === 'play' && (e.key === 'f' || e.key === 'Shift')) { flare = true; return; }
   if (mode === 'play' && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's', ' '].includes(e.key)) { keys.add(e.key); e.preventDefault(); }
 });
@@ -200,6 +210,8 @@ $('quit').onclick = () => { g.phase = 'over'; g.pt = 0; finish(true); };
 $('home').onclick = () => { demo(); show('title'); };
 // ---------- settings: each choice saves itself ----------
 const choices = {
+  level: [() => level, (v) => (level = v)],
+  view: [() => view, (v) => { view = v; fit(); paintFrame(); }],
   drag: [() => drag, (v) => (drag = v)],
   hand: [() => hand, (v) => (hand = v)],
   music: [() => (sound.music ? 'on' : 'off'), (v) => (sound.music = v === 'on')],
@@ -277,8 +289,9 @@ function advance(dt) {
       if (k) want = g.ship.x + k * 340 * DT; else if (keys.size && !held) want = g.ship.x;
       const v = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0);
       if (v) wantY = g.ship.y + v * 300 * DT; else if (keys.size && !held) wantY = g.ship.y;
+      if (pad.on) { want = g.ship.x + pad.x * 380 * DT; wantY = g.ship.y + pad.y * 330 * DT; }
       if (!g.ship.up) { want = W / 2; wantY = g.shipY; }
-      input = { x: want, y: wantY, fire: !!held || keys.size > 0, flare };
+      input = { x: want, y: wantY, fire: !!held || pad.on || keys.size > 0, flare };
       flare = false;
     } else input = tick++ % 8 ? demoIn : (demoIn = bot(g));
     const was = g.stage, x = g.ship.x;
@@ -312,21 +325,47 @@ function paintFrame() {
   draw(c, g, fx, bg, calm, onTitle());
 }
 function frame(now) {
+  if (frozen() || mode === 'card') { music(''); ticking = false; return; } // nothing moves, so rest until a screen changes
+  if (mode !== 'play' && now - last < 30) { requestAnimationFrame(frame); return; } // menus need only 30 frames a second
   const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-  if (!frozen()) {
-    // a rescue plays out in slow motion, then eases back to full speed
-    fx.slow = Math.max(0, fx.slow - dt);
-    advance(dt * (1 - 0.75 * Math.min(1, fx.slow * 3))); paintFrame(); if (mode === 'play') { goals(); toast(dt); hud(); }
-  }
+  readPad();
+  if (mode === 'play') pace(speed, dt);
+  if (speed.change && (g.phase !== 'play' || mode !== 'play')) { applied(speed); fit(); } // change detail between stages, never mid-fight
+  // a rescue plays out in slow motion, then eases back to full speed
+  fx.slow = Math.max(0, fx.slow - dt);
+  advance(dt * (1 - 0.75 * Math.min(1, fx.slow * 3))); paintFrame(); if (mode === 'play') { goals(); toast(dt); hud(); }
   const parade = isParade(g.stage);
   music(mode === 'play' && g.phase !== 'over' ? (parade ? 'parade' : g.giant ? 'giant' : 'swarm') : '', energy());
   requestAnimationFrame(frame);
 }
 
+// ---------- game controllers: stick or d-pad to fly, any face button works, Menu pauses ----------
+const pad = { x: 0, y: 0, on: false, was: [], dir: 0 };
+const buttons = () => [...document.querySelectorAll('#' + mode + ' button:not(:disabled)')].filter((b) => b.offsetParent);
+function readPad() {
+  let p = null;
+  try { p = [...navigator.getGamepads()].find((q) => q?.connected && q.buttons.length > 3); } catch { /* not allowed in this frame */ }
+  if (!p) { pad.on = false; pad.x = pad.y = 0; return; }
+  const down = p.buttons.map((b) => b.pressed), hit = (i) => down[i] && !pad.was[i], axis = (v = 0) => (Math.abs(v) < 0.22 ? 0 : v);
+  pad.x = Math.max(-1, Math.min(1, axis(p.axes[0]) + (down[15] ? 1 : 0) - (down[14] ? 1 : 0)));
+  pad.y = Math.max(-1, Math.min(1, axis(p.axes[1]) + (down[13] ? 1 : 0) - (down[12] ? 1 : 0)));
+  if (pad.x || pad.y || down.some(Boolean)) { document.body.classList.add('pad'); pad.on = !held; }
+  const dir = Math.abs(pad.y) > 0.5 ? Math.sign(pad.y) : Math.abs(pad.x) > 0.5 ? Math.sign(pad.x) : 0, menu = mode !== 'play';
+  const turned = dir && dir !== pad.dir, ok = hit(0), other = hit(1) || hit(2) || hit(3) || hit(5), start = hit(9);
+  pad.dir = dir; pad.was = down; // before acting, since a press can change the screen
+  if (!menu) { if (other) flare = true; if (start) pause(); return; }
+  if (turned) { const list = buttons(), at = list.indexOf(document.activeElement); list[at < 0 ? 0 : (at + dir + list.length) % list.length]?.focus(); }
+  if (ok) (buttons().includes(document.activeElement) ? document.activeElement : buttons()[0])?.click();
+  else if (other || (start && mode === 'paused')) goBack();
+}
+setInterval(() => { if (!ticking && document.body.classList.contains('pad')) readPad(); }, 60);
+addEventListener('gamepadconnected', () => document.body.classList.add('pad'));
+addEventListener('pointerdown', () => { document.body.classList.remove('pad'); pad.on = false; }, true);
+function goBack() { if (mode === 'paused') resume(); else if (SUBS.includes(mode)) show(back); else if (mode === 'card') show('over'); }
+
 let ft; addEventListener('resize', () => { clearTimeout(ft); ft = setTimeout(() => { fit(); wantY = g.ship.y; held = null; paintFrame(); }, 60); });
 fit(); demo(); label(); show('title');
-requestAnimationFrame(frame);
 // tests look in here
-window.swarmfighter = { get g() { return g; }, get mode() { return mode; }, get want() { return want; }, get fx() { return fx; }, energy, set game(v) { g = v; }, newGame, advance, paintFrame, get run() { return run; }, get kind() { return kind; } };
+window.swarmfighter = { get g() { return g; }, get mode() { return mode; }, get want() { return want; }, get fx() { return fx; }, energy, set game(v) { g = v; }, newGame, advance, paintFrame, get run() { return run; }, get kind() { return kind; }, speed, get ticking() { return ticking; } };
 
 if ('serviceWorker' in navigator && self === self.top && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});

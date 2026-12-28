@@ -84,6 +84,9 @@ const paint = {
 export function prepare(scale) {
   if (scale === S && sprites.ship_dart) return;
   S = scale; sprites = {}; glows = {};
+  const spike = (x, r, col) => { x.fillStyle = col; x.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8, q = i % 2 ? r * 0.5 : r; x.lineTo(Math.sin(a) * q, -Math.cos(a) * q); } x.fill(); };
+  sprites.bolt = sheet(24, (x) => { spike(x, 11, '#2a0414'); spike(x, 8.6, '#ff4d3d'); x.fillStyle = '#fff8d6'; oval(x, 0, 0, 3.1, 3.1); });
+  sprites.boltBold = sheet(30, (x) => { spike(x, 14, '#12030a'); spike(x, 11.6, '#ffffff'); spike(x, 8.4, '#e0202a'); x.fillStyle = '#fff'; oval(x, 0, 0, 2.6, 2.6); });
   prepareLeader(sheet);
   for (const k of Object.keys(paint)) {
     if (k.startsWith('ship_')) { sprites[k] = sheet(44, paint[k]); continue; }
@@ -94,13 +97,17 @@ export function prepare(scale) {
   }
 }
 function glow(col) {
-  return glows[col] ||= sheet(64, (x) => {
+  return glows[col] ||= Object.assign(sheet(64, (x) => {
     const g = x.createRadialGradient(0, 0, 0, 0, 0, 32);
     g.addColorStop(0, col + 'aa'); g.addColorStop(0.4, col + '3c'); g.addColorStop(1, col + '00');
     x.fillStyle = g; x.fillRect(-32, -32, 64, 64);
-  });
+  }), { soft: true });
 }
+let lite = false, clear = false;
+// lite: skip soft glows (slower phones). clear: a plainer, darker sky and bolder danger
+export function look(o) { lite = o.lite; clear = o.clear; }
 function stamp(c, s, x, y, a = 0, k = 1) {
+  if (s.soft && (lite || clear)) return;
   const z = s.size * k;
   if (!a) { c.drawImage(s.c, x - z / 2, y - z / 2, z, z); return; }
   c.save(); c.translate(x, y); c.rotate(a); c.drawImage(s.c, -z / 2, -z / 2, z, z); c.restore();
@@ -175,6 +182,7 @@ export function sky(H, n) {
     oval(x, lx, ly, 0.5 + rand() * 0.9, 0.5 + rand() * 0.9);
   }
   x.globalAlpha = 1;
+  if (clear) { x.fillStyle = '#020c14b8'; x.fillRect(0, 0, W, H); }
   return c;
 }
 
@@ -257,9 +265,9 @@ export function draw(c, g, fx, bg, calm, demo) {
   for (const b of g.bubbles) bubble(c, b, g.t);
   if (!demo) rack(c, g, fx.left);
   for (const b of g.bolts) {
-    stamp(c, glow('#ff4d3d'), b.x, b.y, 0, 0.5);
-    c.fillStyle = '#3a0618'; oval(c, b.x, b.y, 5.8, 7.6);
-    c.fillStyle = '#ff5a43'; oval(c, b.x, b.y, 4.4, 6); c.fillStyle = '#fff8d6'; oval(c, b.x, b.y, 2.3, 3.6);
+    // danger is always a spiky star, so its shape alone tells it from round bubbles and your own thin shots
+    stamp(c, glow('#ff4d3d'), b.x, b.y, 0, 0.55);
+    stamp(c, clear ? sprites.boltBold : sprites.bolt, b.x, b.y, calm ? 0 : g.t * 3.4 + b.x * 0.02);
   }
 
   const s = g.ship;

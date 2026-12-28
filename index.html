@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 canvas{display:block;touch-action:none}
 h1,h2{font-family:Title,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button{font:inherit;color:inherit;border:0;background:none;min-height:48px;padding:0 20px;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:focus-visible,.pad button:focus{outline:3px solid #fff;outline-offset:3px}
 #hud{position:absolute;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 6px) 14px 0;text-shadow:0 1px 4px #0009}
 #hud .row{display:flex;justify-content:space-between;align-items:center;height:44px}
 #score{font:26px/1 Title,sans-serif;font-variant-numeric:tabular-nums}
@@ -62,8 +62,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #cardPic{max-width:min(100%,380px);max-height:62%;border-radius:16px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}
 #card p{margin:14px 0}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 20px);max-width:58%;width:max-content;padding:9px 16px;border-radius:16px;background:#ffd75e;color:#3a1c00;text-shadow:none;font-size:15px;text-align:center}
-.set{width:min(100%,320px);margin-top:18px;text-align:left}
-.set div{display:flex;gap:4px;margin-top:6px;padding:4px;border-radius:16px;background:#ffffff1c}
+.set{width:min(100%,350px);margin-top:10px;text-align:left;display:flex;align-items:center;gap:10px}
+.set span{width:104px;flex:none}
+.set div{flex:1;display:flex;gap:4px;padding:4px;border-radius:16px;background:#ffffff1c}
 .set button{flex:1;padding:0;min-height:46px;border-radius:12px}
 .set button[aria-pressed=true]{background:#8ff5ec;color:#04232b}
 [data-hand=left] #hud .row,[data-hand=left] #hud .side{flex-direction:row-reverse}
@@ -92,7 +93,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   </div>
   <section id="title" class="sheet">
     <h1>SwarmFighter</h1>
-    <p>Hold and drag anywhere to fly and fire.<br>Best <b id="best">0</b></p>
+    <p>Hold and drag anywhere to fly and fire.<br>Best <b id="best">0</b><span id="bestNote"></span></p>
     <button id="play" class="go">Play</button>
     <button id="daily"><b id="daily1"></b><small id="daily2"></small></button>
     <div class="pair"><button data-open="ships">Ships</button><button data-open="goals">Goals <span id="starCount"></span></button><button data-open="settings">Settings</button></div>
@@ -104,7 +105,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   </section>
   <section id="settings" class="sheet" hidden>
     <h2>Settings</h2>
-    <div class="set" role="group" aria-label="Drag speed"><span>Drag speed</span><div><button data-set="drag" value="slow">Slow</button><button data-set="drag" value="normal">Normal</button><button data-set="drag" value="fast">Fast</button></div></div>
+    <div class="set" role="group" aria-label="Difficulty" id="levelRow"><span>Difficulty</span><div><button data-set="level" value="easy">Easy</button><button data-set="level" value="normal">Normal</button></div></div>
+    <div class="set" role="group" aria-label="Clear view"><span>Clear view</span><div><button data-set="view" value="on">On</button><button data-set="view" value="off">Off</button></div></div>
+    <div class="set" role="group" aria-label="Drag speed"><span>Drag speed</span><div><button data-set="drag" value="slow">Slow</button><button data-set="drag" value="normal">Mid</button><button data-set="drag" value="fast">Fast</button></div></div>
     <div class="set" role="group" aria-label="Pause button"><span>Pause button</span><div><button data-set="hand" value="left">Left</button><button data-set="hand" value="right">Right</button></div></div>
     <div class="set" role="group" aria-label="Music"><span>Music</span><div><button data-set="music" value="on">On</button><button data-set="music" value="off">Off</button></div></div>
     <div class="set" role="group" aria-label="All sound"><span>All sound</span><div><button data-set="sound" value="on">On</button><button data-set="sound" value="off">Off</button></div></div>
